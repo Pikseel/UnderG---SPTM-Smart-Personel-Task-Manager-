@@ -1,0 +1,40 @@
+@startuml class_enums
+!include style.iuml
+hide methods
+hide empty members
+enum TaskStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+  DEFERRED
+}
+enum PriorityClass {
+  A
+  B
+  C
+}
+enum Quadrant {
+  Q1_URGENT_IMPORTANT
+  Q2_NOT_URGENT_IMPORTANT
+  Q3_URGENT_NOT_IMPORTANT
+  Q4_NOT_URGENT_NOT_IMPORTANT
+}
+enum HabitType {
+  BUILD
+  QUIT
+}
+enum Frequency {
+  DAILY
+  WEEKLY
+}
+enum CalendarProvider {
+  GOOGLE
+  OUTLOOK
+  LOCAL_DEVICE
+}
+enum SuggestionState {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+@enduml

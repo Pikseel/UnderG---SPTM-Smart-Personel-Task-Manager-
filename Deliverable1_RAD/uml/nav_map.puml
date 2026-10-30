@@ -1,0 +1,40 @@
+@startuml nav_map
+!include style.iuml
+hide empty description
+left to right direction
+state "Today" as Today : • User prioritizes tasks (A/B/C, rank)\n• User completes tasks, writes daily note\n• User browses previous/next day
+state "Vision Board" as VB : • User edits vision, values, roles\n• User opens goals
+state "Mission Wizard" as MW : • User answers reflection questions\n• User saves mission version
+state "Goal Detail" as GD : • User edits goal, sees progress
+state "Inbox" as IB : • User captures items (text/voice)\n• User processes items
+state "Master Task List" as ML : • User filters tasks\n• User adds tasks to a day
+state "Quadrant View" as QV : • User sees tasks by Covey quadrant
+state "Task Detail" as TD : • User edits task, subtasks, notes\n• User selects mission and goal
+state "Calendar" as Cal : • User switches day/week/month
+state "Appointment Form" as AF : • User sets time, recurrence, notes
+state "Habit Tracker" as HT : • User ticks habits for a day
+state "Weekly Review" as WR : • User reads summary\n• User writes retrospective
+state "Weekly Plan" as WP : • User chooses key tasks per role
+state "Reports" as Rep : • User selects period
+state "Settings" as Set : • User sets times and options\n• User connects calendar accounts
+[*] --> Today
+Today --> IB
+Today --> ML
+Today --> QV
+Today --> Cal
+Today --> VB
+Today --> HT
+Today --> WR
+Today --> Rep
+Today --> Set
+Today --> TD
+IB --> TD : convert to task
+ML --> TD
+QV --> TD
+VB --> MW
+VB --> GD
+GD --> TD
+Cal --> AF
+WR --> WP
+WR --> MW : revisit mission
+@enduml

@@ -1,0 +1,67 @@
+@startuml seq_voice
+!include style.iuml
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 95
+skinparam ParticipantPadding 4
+skinparam defaultFontSize 13
+autonumber
+actor User
+boundary "CaptureView" as F
+control "InboxControl" as C
+boundary "Speech\nGateway" as SG
+participant "Speech\nRecognition\nService" as S <<external>>
+entity "InboxItem" as I
+boundary "InboxView" as IV
+control "TaskControl" as TC
+entity "Mission" as M
+entity "Task" as T
+
+== Capture (UC-5), voice variant (optional, FR-16) ==
+User -> F : pressMicrophone(); speak
+activate F
+F -> C : captureVoice(audio)
+activate C
+C -> SG : transcribe(audio)
+activate SG
+SG -> S : recognize(audio)
+activate S
+S --> SG : text
+deactivate S
+SG --> C : text
+deactivate SG
+C -> I ** : create(text)
+C --> F : itemAdded
+deactivate C
+F --> User : "added to Inbox"
+deactivate F
+
+== Process Inbox (UC-6) ==
+User -> IV : selectItem(item)
+activate IV
+IV -> TC : convertToTask(item)
+activate TC
+TC -> I : getText()
+activate I
+I --> TC : text
+deactivate I
+TC --> IV : pre-filled task form
+deactivate TC
+IV --> User : show task form and mission statement
+User -> IV : submit(attributes, mission)
+IV -> TC : saveTask(attributes, mission)
+activate TC
+alt mission selected
+  TC -> M : find(mission)
+  activate M
+  M --> TC : mission
+  deactivate M
+  TC -> T ** : create(attributes, mission)
+  TC -> I !! : delete()
+  TC --> IV : taskSaved
+else no mission selected
+  TC --> IV : error("select a mission")
+end
+deactivate TC
+IV --> User : show result
+deactivate IV
+@enduml

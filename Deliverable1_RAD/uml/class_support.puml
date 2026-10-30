@@ -1,0 +1,88 @@
+@startuml class_support
+!include style.iuml
+hide methods
+hide empty members
+skinparam nodesep 45
+skinparam ranksep 55
+
+class User {
+  name
+  timeZone
+  morningPlanningTime
+  weeklyReviewDay
+  weeklyReviewTime
+}
+class Appointment {
+  title
+  start
+  end
+  location
+}
+class RecurrenceRule {
+  frequency : Frequency
+  daysOfWeek
+  endDate
+}
+class CalendarAccount {
+  provider : CalendarProvider
+  accountName
+  lastSyncedAt
+}
+abstract class Note {
+  text
+  createdAt
+}
+class AppointmentNote
+class Habit {
+  name
+  type : HabitType
+  targetDaysPerWeek
+  startDate
+}
+class HabitCheck {
+  date
+  done
+}
+class WeeklyPlan {
+  weekStart
+}
+class WeeklyReview {
+  weekStart
+  wentWell
+  wentBadly
+  proudOf
+}
+class Reminder {
+  remindAt
+  purpose
+}
+class DailyPlan {
+  date
+}
+class Task
+class Role
+class Mission
+hide Task members
+hide Role members
+hide Mission members
+
+User "1" *-- "1" Mission : main mission
+User "1" *-- "0..*" CalendarAccount
+User "1" *-- "0..*" Habit
+User "1" *-- "0..*" WeeklyPlan
+User "1" *-- "0..*" DailyPlan
+CalendarAccount "0..1" -- "0..*" Appointment : mirrors >
+Appointment "1" *-- "0..1" RecurrenceRule
+Appointment "1" *-- "0..*" AppointmentNote
+Appointment "0..*" -- "0..1" Mission : related to >
+Appointment "0..1" -- "0..*" Task : follow-up >
+Note <|-- AppointmentNote
+DailyPlan "1" -- "0..*" Appointment : shows >
+Habit "1" *-- "0..*" HabitCheck
+WeeklyPlan "1" *-- "0..1" WeeklyReview
+WeeklyPlan "0..*" -- "0..*" Task : weekly focus >
+WeeklyPlan "0..*" -- "1..*" Role : covers >
+Reminder "0..*" -- "0..1" Appointment : about >
+Reminder "0..*" -- "0..1" Habit : about >
+Reminder "0..*" -- "0..1" Task : about >
+@enduml

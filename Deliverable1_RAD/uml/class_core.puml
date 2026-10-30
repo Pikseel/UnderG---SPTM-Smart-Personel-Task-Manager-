@@ -1,0 +1,109 @@
+@startuml class_core
+!include style.iuml
+hide methods
+hide empty members
+skinparam nodesep 45
+skinparam ranksep 55
+
+class Vision {
+  statement
+}
+class Value {
+  name
+  description
+}
+class Mission {
+  statement
+  isMain
+  status
+  lastUpdated
+}
+class MissionVersion {
+  statement
+  savedOn
+}
+class Role {
+  name
+  description
+}
+class Goal {
+  title
+  description
+  targetDate
+  status
+  archived
+  /progress
+}
+class InboxItem {
+  text
+  capturedAt
+}
+class Task {
+  title
+  description
+  dueDateTime
+  location
+  importance
+  urgency
+  estimatedEffort
+  status : TaskStatus
+  isNextAction
+  archived
+  completedOn
+  /quadrant : Quadrant
+}
+class Context {
+  name
+}
+class ChecklistItem {
+  text
+  done
+}
+class DailyPlan {
+  date
+}
+class DailyTaskEntry {
+  priorityClass : PriorityClass
+  rank
+  carriedOver
+}
+abstract class Note {
+  text
+  createdAt
+}
+class TaskNote
+class DailyNote
+class TimeEntry {
+  date
+  duration
+}
+class Suggestion {
+  kind
+  content
+  state : SuggestionState
+}
+
+Vision "1" -- "0..*" Value : grounded in >
+Mission "1" *-- "0..*" MissionVersion : history >
+Mission "0..1" o-- "0..*" Mission : sub-mission
+Mission "1" -- "0..*" Goal : realized by >
+Goal "0..1" o-- "0..*" Goal : sub-goal
+Role "0..1" -- "0..*" Goal : owns >
+Mission "1" -- "0..*" Task : linked to <
+Goal "0..1" -- "0..*" Task : contributes to <
+Task "0..1" *-- "0..*" Task : subtask
+Task "1" *-- "0..*" ChecklistItem
+Task "0..*" -- "0..*" Context : tagged >
+Task "1" *-- "0..*" TaskNote
+Task "1" *-- "0..*" TimeEntry
+DailyPlan "0..*" -- "0..*" Task
+(DailyPlan, Task) .. DailyTaskEntry
+DailyPlan "1" *-- "0..1" DailyNote
+Note <|-- TaskNote
+Note <|-- DailyNote
+Suggestion "0..*" -- "0..1" Task : about >
+note bottom of Goal
+  {goal of a task belongs
+   to the task's mission}
+end note
+@enduml

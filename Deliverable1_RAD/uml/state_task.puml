@@ -1,0 +1,27 @@
+@startuml state_task
+!include style.iuml
+hide empty description
+[*] --> Open
+state "Open" as Open {
+  state "Not Started" as NotStarted
+  state "In Progress" as InProgress
+  state "Deferred" as Deferred
+  [*] --> NotStarted
+  NotStarted --> InProgress : start work
+  NotStarted --> Deferred : defer(date)
+  InProgress --> Deferred : defer(date)
+  Deferred --> NotStarted : when(today >= deferredDate)
+}
+Open : dayEnds [not Deferred] / carryOverToNextDay
+Open --> Completed : markCompleted / record completedOn
+Completed --> Open : reopen
+note right of Completed
+  stays on the Daily Task List
+  of its completion date
+end note
+Open --> Archived : archive
+Completed --> Archived : archive
+Open --> [*] : delete
+Completed --> [*] : delete
+Archived --> [*] : delete
+@enduml

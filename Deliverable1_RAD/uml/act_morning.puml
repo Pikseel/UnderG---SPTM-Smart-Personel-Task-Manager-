@@ -1,0 +1,38 @@
+@startuml act_morning
+!include style.iuml
+|User|
+start
+:Receive "plan your day" reminder;
+:Open Today view;
+|System|
+:Show carried-over and due tasks;
+:Show today's appointments\nfrom all calendars;
+|User|
+:Add tasks from the\nMaster Task List if needed;
+repeat
+  :Pick a task;
+  |System|
+  if (suggestion enabled?) then (yes)
+    :Show suggested class\nbased on due date and effort;
+  else (no)
+  endif
+  |User|
+  :Assign priority class A / B / C\n(accept or change suggestion);
+  :Assign rank inside the class;
+repeat while (more tasks to prioritize?) is (yes)
+-> no;
+|System|
+:Order list A1..An, B1..Bn, C1..Cn;
+|User|
+while (tasks left and day not over?) is (yes)
+  :Work on highest-ranked\nuncompleted task;
+  if (finished?) then (yes)
+    :Mark task completed;
+  else (no)
+    :Add progress note;
+  endif
+endwhile (no)
+|System|
+:At day end, carry unfinished\ntasks to tomorrow;
+stop
+@enduml

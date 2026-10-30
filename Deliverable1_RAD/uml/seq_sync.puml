@@ -1,0 +1,72 @@
+@startuml seq_sync
+!include style.iuml
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 95
+skinparam ParticipantPadding 4
+skinparam defaultFontSize 13
+autonumber
+actor User
+boundary "Appointment\nForm" as F
+control "Appointment\nControl" as A
+control "CalendarSync\nControl" as C
+entity "Appointment" as Ap
+entity "Calendar\nAccount" as Acc
+boundary "Calendar\nGateway" as G
+participant "External\nCalendar\nService" as X <<external>>
+
+== Manage Appointment (UC-13) with Synchronize External Calendar (UC-15) ==
+User -> F : enterDetails(title, start, end, location, recurrence)
+activate F
+F -> A : save(details)
+activate A
+A -> Ap ** : create(details)
+A -> C : publish(appointment)
+activate C
+C -> Acc : getConnectedAccount()
+activate Acc
+Acc --> C : account
+deactivate Acc
+opt account connected
+  C -> G : createEvent(account, details)
+  activate G
+  G -> X : insertEvent(details)
+  activate X
+  alt service reachable
+    X --> G : eventReference
+    G --> C : eventReference
+    C -> Ap : linkExternalEvent(eventReference)
+    activate Ap
+    deactivate Ap
+    C -> Acc : setLastSyncedAt(now)
+    activate Acc
+    deactivate Acc
+  else service unreachable
+    X --> G : timeout
+    G --> C : failure
+    C -> C : queueForRetry(appointment)
+    activate C
+    deactivate C
+  end
+  deactivate X
+  deactivate G
+end
+C --> A : syncResult
+deactivate C
+A --> F : saved (synchronized or "will sync later")
+deactivate A
+F --> User : confirmation
+deactivate F
+
+== Change made in the external calendar ==
+X -> G : eventChanged(eventReference)
+activate G
+G -> C : applyExternalChange(eventReference, details)
+activate C
+C -> Ap : update(details)
+activate Ap
+deactivate Ap
+C --> G : applied
+deactivate C
+G --> X : acknowledged
+deactivate G
+@enduml

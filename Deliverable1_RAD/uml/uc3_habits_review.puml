@@ -1,0 +1,27 @@
+@startuml uc3_habits_review
+!include style.iuml
+left to right direction
+actor User
+rectangle "Smart Personal Task Manager" {
+  package "Habits" {
+    usecase "UC-16 Manage Habits" as UC16
+    usecase "UC-17 Track Habit" as UC17
+  }
+  package "Weekly Planning & Review" {
+    usecase "UC-18 Plan Week" as UC18
+    usecase "UC-19 Conduct\nWeekly Review" as UC19
+    usecase "Suggest Next-Week\nAdjustments" as UC19s
+  }
+  package "Reports & Settings" {
+    usecase "UC-20 View Reports" as UC20
+    usecase "UC-22 Configure\nSettings" as UC22
+  }
+}
+User -- UC16
+User -- UC17
+User -- UC18
+User -- UC19
+User -- UC20
+User -- UC22
+UC19s .> UC19 : <<extend>>
+@enduml

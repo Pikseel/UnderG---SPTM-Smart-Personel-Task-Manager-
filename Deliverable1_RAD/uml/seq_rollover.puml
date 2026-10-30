@@ -1,0 +1,82 @@
+@startuml seq_rollover
+!include style.iuml
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 95
+skinparam ParticipantPadding 4
+skinparam defaultFontSize 13
+autonumber
+actor "Timer" as Tm
+boundary "Clock\nGateway" as CG
+control "DayRollover\nControl" as R
+entity "DailyPlan\n(yesterday)" as Y
+entity "DailyPlan\n(today)" as D
+entity "DailyTask\nEntry" as E
+control "Reminder\nControl" as RC
+boundary "Notification\nSender" as NS
+participant "Notification\nService" as N <<external>>
+actor User
+boundary "DailyPlanView" as V
+control "Prioritization\nControl" as P
+
+== Carry Over Unfinished Tasks (UC-10) ==
+Tm -> CG : tick(now)
+activate CG
+CG -> R : newDayStarted(date)
+activate R
+R -> Y : getUncompletedEntries()
+activate Y
+Y --> R : entries
+deactivate Y
+R -> D ** : create(date)
+loop for each uncompleted entry
+  R -> E ** : create(task, class, rank, carriedOver = true)
+  R -> D : add(entry)
+  activate D
+  deactivate D
+end
+R --> CG : done
+deactivate R
+deactivate CG
+note over Y : completed entries stay\non the day they were completed
+
+== Morning reminder (UC-21) ==
+Tm -> CG : tick(now)
+activate CG
+CG -> RC : planningTimeReached()
+activate RC
+RC -> NS : send("Plan your day")
+activate NS
+NS -> N : push(message)
+activate N
+N -> User : notification
+N --> NS : delivered
+deactivate N
+NS --> RC : sent
+deactivate NS
+RC --> CG : done
+deactivate RC
+deactivate CG
+
+== Prioritize Daily Tasks (UC-9) ==
+User -> V : openToday()
+activate V
+V -> P : loadPlan(today)
+activate P
+P -> D : getEntries()
+activate D
+D --> P : entries
+deactivate D
+P --> V : entries grouped by A / B / C
+deactivate P
+V --> User : show Daily Task List
+User -> V : setPriority(entry, class, rank)
+V -> P : prioritize(entry, class, rank)
+activate P
+P -> E : update(class, rank)
+activate E
+deactivate E
+P --> V : reordered list
+deactivate P
+V --> User : show reordered list
+deactivate V
+@enduml

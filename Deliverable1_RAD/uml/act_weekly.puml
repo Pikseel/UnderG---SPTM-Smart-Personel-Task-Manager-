@@ -1,0 +1,26 @@
+@startuml act_weekly
+!include style.iuml
+|User|
+start
+:Receive weekly review reminder;
+:Open Weekly Review;
+|System|
+:Summarize last week:\ncompleted / carried-over tasks,\nhabit completion rates,\ntime per goal;
+|User|
+:Write retrospective\n(went well, went badly, proud of);
+|System|
+if (suggestions enabled?) then (yes)
+  :Show suggestions for next week\nfrom past habit and task data;
+  |User|
+  :Accept or reject each suggestion;
+else (no)
+endif
+|User|
+:Open Plan Week;
+:Review mission, roles and goals;
+:For each role, choose\nkey tasks of the week;
+|System|
+:Save weekly plan;
+:Place chosen tasks on\nthe selected days;
+stop
+@enduml
