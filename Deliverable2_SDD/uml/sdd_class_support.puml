@@ -16,7 +16,7 @@ package "HabitTracking" <<subsystem>> {
   class HabitCheck <<entity>>
 }
 
-package "WeeklyReview" <<subsystem>> {
+package "WeeklyReview" as PkgWeeklyReview <<subsystem>> {
   class ReviewService <<facade>> {
     +getWeekSummary(week : Week) : WeekSummary
     +saveRetrospective(week : Week, data : RetroData)
@@ -82,6 +82,7 @@ Habit "1" *-- "0..*" HabitCheck
 ReviewService --> WeeklyReviewControl
 WeeklyReviewControl --> WeeklyPlan
 WeeklyReviewControl --> WeeklyReview
+WeeklyPlan -[hidden]right- WeeklyReview
 InsightService --> ReportControl
 InsightService --> SuggestionControl
 SuggestionControl --> Suggestion
@@ -100,4 +101,6 @@ note bottom of ClockGateway
   NotificationService.dispatchDue(),
   CalendarService.pollChanges() every 15 min (NFR-P4)
 end note
+WeeklyPlan -[hidden]down- HabitService
+Settings -[hidden]down- NotificationService
 @enduml

@@ -1,72 +1,57 @@
 @startuml sdd_subsystems
 !include style.iuml
-skinparam nodesep 35
-skinparam ranksep 50
+skinparam nodesep 40
+skinparam ranksep 55
 title Subsystem decomposition and dependencies
 
-package "Interface layer" {
-  package "WebClient" as WC <<subsystem>>
-  package "MobileClient" as MC <<subsystem>>
-  package "ClientCore" as CC <<subsystem>>
-  package "RestApi" as API <<subsystem>>
+package "Interface layer" as IL {
+  package WebClient <<subsystem>>
+  package MobileClient <<subsystem>>
+  package ClientCore <<subsystem>>
+  package RestApi <<subsystem>>
 }
 
-package "Application logic layer" {
-  package "MissionManagement" as MM <<subsystem>>
-  package "TaskManagement" as TM <<subsystem>>
-  package "DailyPlanning" as DP <<subsystem>>
-  package "AppointmentManagement" as AM <<subsystem>>
-  package "CalendarIntegration" as CI <<subsystem>>
-  package "HabitTracking" as HT <<subsystem>>
-  package "WeeklyReview" as WR <<subsystem>>
-  package "Notification" as NO <<subsystem>>
-  package "Insight" as IN <<subsystem>>
-  package "AccountSettings" as AS <<subsystem>>
-  package "Scheduler" as SC <<subsystem>>
+package "Application logic layer" as AL {
+  package Scheduler <<subsystem>>
+  package WeeklyReview <<subsystem>>
+  package Insight <<subsystem>>
+  package Notification <<subsystem>>
+  package CalendarIntegration <<subsystem>>
+  package DailyPlanning <<subsystem>>
+  package HabitTracking <<subsystem>>
+  package AppointmentManagement <<subsystem>>
+  package TaskManagement <<subsystem>>
+  package AccountSettings <<subsystem>>
+  package MissionManagement <<subsystem>>
 }
 
-package "Storage layer" {
-  package "Storage" as ST <<subsystem>>
+package "Storage layer" as SL {
+  package Storage <<subsystem>>
 }
 
-WC ..> CC
-MC ..> CC
-CC ..> API
-API ..> MM
-API ..> TM
-API ..> DP
-API ..> AM
-API ..> HT
-API ..> WR
-API ..> IN
-API ..> AS
+WebClient ..> ClientCore
+MobileClient ..> ClientCore
+ClientCore ..> RestApi : HTTPS
+RestApi ..> AL : calls facades of\nSS-5 ... SS-14
 
-TM ..> MM : mission of task
-DP ..> TM : tasks of a day
-AM ..> MM : mission of appointment
-CI ..> AM : apply external changes
-WR ..> DP
-WR ..> HT
-WR ..> MM
-IN ..> TM
-IN ..> HT
-IN ..> DP
-NO ..> AS : reminder settings
-NO ..> TM : listens
-NO ..> AM : listens
-NO ..> HT : listens
-SC ..> DP : rollover
-SC ..> NO : due reminders
-SC ..> CI : polling
+Scheduler ..> DailyPlanning : rollover
+Scheduler ..> Notification : due reminders
+Scheduler ..> CalendarIntegration : polling
+WeeklyReview ..> DailyPlanning
+WeeklyReview ..> HabitTracking
+WeeklyReview ..> Insight : suggestions
+Insight ..> DailyPlanning
+Insight ..> HabitTracking
+Insight ..> TaskManagement
+Notification ..> TaskManagement : listens
+Notification ..> AppointmentManagement : listens
+Notification ..> HabitTracking : listens
+Notification ..> AccountSettings : settings
+CalendarIntegration ..> AppointmentManagement : listens,\napplies changes
+DailyPlanning ..> TaskManagement : tasks of a day
+TaskManagement ..> MissionManagement : mission of task
+AppointmentManagement ..> MissionManagement : mission of\nappointment
+WeeklyReview ..> MissionManagement : roles
 
-MM ..> ST
-TM ..> ST
-DP ..> ST
-AM ..> ST
-CI ..> ST
-HT ..> ST
-WR ..> ST
-NO ..> ST
-IN ..> ST
-AS ..> ST
+AL ..> SL : every application subsystem\nstores its entities through Storage
 @enduml

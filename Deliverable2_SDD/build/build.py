@@ -48,7 +48,7 @@ def render_uml():
     else:
         sys.exit("PlantUML not found: install it or set PLANTUML_JAR (or use --no-uml).")
     files = sorted(f for f in glob.glob(os.path.join(UML, "*.puml")))
-    run(base + ["-tpng", "-charset", "UTF-8"] + files, cwd=UML)
+    run(base + ["-tpng", "-charset", "UTF-8", "-Sdpi=150"] + files, cwd=UML)
 
 
 def collect_markdown(final):

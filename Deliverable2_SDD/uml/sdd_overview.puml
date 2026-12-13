@@ -35,9 +35,11 @@ package "Storage layer" as SL {
   database "PostgreSQL" as DB
 }
 
-component "Google Calendar API\n(Outlook optional)" <<external>> as GC
-component "Firebase Cloud Messaging /\nWeb Push" <<external>> as FCM
-component "Google Sign-In\n(OAuth 2.0)" <<external>> as GS
+package "External services" as EX {
+  component "Google Sign-In\n(OAuth 2.0)" <<external>> as GS
+  component "Google Calendar API\n(Outlook optional)" <<external>> as GC
+  component "Firebase Cloud Messaging /\nWeb Push" <<external>> as FCM
+}
 
 WC ..> CC
 MC ..> CC
@@ -45,7 +47,7 @@ CC ..> API : HTTPS / JSON
 API ..> AL
 AL ..> ST
 ST ..> DB
+AS ..> GS
 CI ..> GC
 NO ..> FCM
-AS ..> GS
 @enduml
