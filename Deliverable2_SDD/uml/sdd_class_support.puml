@@ -1,0 +1,103 @@
+@startuml sdd_class_support
+!include style.iuml
+hide empty members
+skinparam nodesep 35
+skinparam ranksep 45
+title Supporting subsystems – HabitTracking, WeeklyReview, Notification, Insight, AccountSettings, Scheduler
+
+package "HabitTracking" <<subsystem>> {
+  class HabitService <<facade>> {
+    +saveHabit(data : HabitData) : Habit
+    +toggleCheck(h : Habit, date : Date)
+    +getMonth(month : YearMonth) : HabitGrid
+  }
+  class HabitControl <<control>>
+  class Habit <<entity>>
+  class HabitCheck <<entity>>
+}
+
+package "WeeklyReview" <<subsystem>> {
+  class ReviewService <<facade>> {
+    +getWeekSummary(week : Week) : WeekSummary
+    +saveRetrospective(week : Week, data : RetroData)
+    +saveWeeklyPlan(week : Week, keyTasks : KeyTask[*])
+  }
+  class WeeklyReviewControl <<control>>
+  class WeeklyPlan <<entity>>
+  class WeeklyReview <<entity>>
+}
+
+package "Insight" <<subsystem>> {
+  class InsightService <<facade>> {
+    +getReport(period : Period) : Report
+    +suggestPriorities(date : Date) : Suggestion[*]
+    +suggestNextWeek(week : Week) : Suggestion[*]
+  }
+  class ReportControl <<control>>
+  class SuggestionControl <<control>>
+  class Suggestion <<entity>>
+}
+
+package "Notification" <<subsystem>> {
+  class NotificationService <<facade>> {
+    +scheduleReminder(target : ReminderTarget, at : DateTime)
+    +dispatchDue(now : DateTime)
+    +registerDevice(token : String, channel : ChannelType)
+  }
+  class ReminderControl <<control>>
+  class Reminder <<entity>>
+  class DeviceRegistration <<entity>>
+  interface NotificationChannel {
+    +send(device : DeviceRegistration, message : String)
+  }
+  class FcmChannel
+  class WebPushChannel
+}
+
+package "AccountSettings" <<subsystem>> {
+  class AccountService <<facade>> {
+    +signIn(googleIdToken : String) : Session
+    +getSettings() : Settings
+    +saveSettings(s : Settings)
+    +exportData() : File
+    +deleteAllData()
+  }
+  class User <<entity>>
+  class Settings <<entity>>
+}
+
+package "Scheduler" <<subsystem>> {
+  class SchedulerService <<facade>> {
+    +start()
+    +stop()
+  }
+  class ClockGateway <<boundary>> {
+    +tick(now : DateTime)
+  }
+}
+
+HabitService --> HabitControl
+HabitControl --> Habit
+Habit "1" *-- "0..*" HabitCheck
+ReviewService --> WeeklyReviewControl
+WeeklyReviewControl --> WeeklyPlan
+WeeklyReviewControl --> WeeklyReview
+InsightService --> ReportControl
+InsightService --> SuggestionControl
+SuggestionControl --> Suggestion
+NotificationService --> ReminderControl
+ReminderControl --> Reminder
+ReminderControl --> NotificationChannel
+NotificationChannel <|.. FcmChannel
+NotificationChannel <|.. WebPushChannel
+ReminderControl ..> DeviceRegistration : sends to all
+User "1" *-- "1" Settings
+SchedulerService --> ClockGateway
+ClockGateway ..> NotificationService : dispatchDue()
+WeeklyReviewControl ..> InsightService : suggestNextWeek()
+note bottom of ClockGateway
+  every minute: PlanningService.rollover() on date change,
+  NotificationService.dispatchDue(),
+  CalendarService.pollChanges() every 15 min (NFR-P4)
+end note
+@enduml

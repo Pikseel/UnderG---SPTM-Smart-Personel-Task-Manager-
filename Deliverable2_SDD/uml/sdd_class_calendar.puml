@@ -1,0 +1,70 @@
+@startuml sdd_class_calendar
+!include style.iuml
+hide empty members
+skinparam nodesep 40
+skinparam ranksep 45
+title Appointments and calendar integration – AppointmentManagement, CalendarIntegration
+
+package "AppointmentManagement" <<subsystem>> {
+  class AppointmentService <<facade>> {
+    +createAppointment(data : AppointmentData) : Appointment
+    +updateAppointment(a : Appointment, data : AppointmentData)
+    +deleteAppointment(a : Appointment)
+    +getAppointments(from : Date, to : Date) : Appointment[*]
+    +applyExternalChange(change : ExternalChange)
+  }
+  interface AppointmentListener {
+    +appointmentChanged(a : Appointment, kind : ChangeKind)
+  }
+  class AppointmentControl <<control>>
+  class Appointment <<entity>>
+  class RecurrenceRule <<entity>>
+  class AppointmentNote <<entity>>
+}
+
+package "CalendarIntegration" <<subsystem>> {
+  class CalendarService <<facade>> {
+    +connectAccount(provider : ProviderType, authCode : String) : CalendarAccount
+    +disconnectAccount(acc : CalendarAccount)
+    +pollChanges()
+  }
+  class CalendarSyncControl <<control>> {
+    +appointmentChanged(a : Appointment, kind : ChangeKind)
+  }
+  interface CalendarProvider {
+    +listChanges(acc : CalendarAccount, since : DateTime) : ExternalChange[*]
+    +pushEvent(acc : CalendarAccount, a : Appointment) : String
+    +deleteEvent(acc : CalendarAccount, eventId : String)
+  }
+  class GoogleCalendarAdapter
+  class OutlookCalendarAdapter
+  class CalendarAccount <<entity>>
+  class SyncRecord <<entity>> {
+    externalEventId
+    lastSyncedAt
+    status
+  }
+}
+
+AppointmentService --> AppointmentControl
+AppointmentControl --> Appointment
+AppointmentControl ..> AppointmentListener : notifies
+Appointment "1" *-- "0..1" RecurrenceRule
+Appointment "1" *-- "0..*" AppointmentNote
+
+CalendarService --> CalendarSyncControl
+AppointmentListener <|.. CalendarSyncControl
+CalendarSyncControl --> "1..*" CalendarProvider
+CalendarProvider <|.. GoogleCalendarAdapter
+CalendarProvider <|.. OutlookCalendarAdapter
+CalendarSyncControl --> SyncRecord
+SyncRecord "0..*" --> "1" CalendarAccount
+SyncRecord "0..1" --> "1" Appointment
+CalendarSyncControl ..> AppointmentService : applyExternalChange()
+
+note bottom of OutlookCalendarAdapter
+  optional (FR-53, Could);
+  a new provider only needs a new
+  adapter (NFR-S1)
+end note
+@enduml

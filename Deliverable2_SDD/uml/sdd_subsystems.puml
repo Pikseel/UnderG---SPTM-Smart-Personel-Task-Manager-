@@ -1,0 +1,72 @@
+@startuml sdd_subsystems
+!include style.iuml
+skinparam nodesep 35
+skinparam ranksep 50
+title Subsystem decomposition and dependencies
+
+package "Interface layer" {
+  package "WebClient" as WC <<subsystem>>
+  package "MobileClient" as MC <<subsystem>>
+  package "ClientCore" as CC <<subsystem>>
+  package "RestApi" as API <<subsystem>>
+}
+
+package "Application logic layer" {
+  package "MissionManagement" as MM <<subsystem>>
+  package "TaskManagement" as TM <<subsystem>>
+  package "DailyPlanning" as DP <<subsystem>>
+  package "AppointmentManagement" as AM <<subsystem>>
+  package "CalendarIntegration" as CI <<subsystem>>
+  package "HabitTracking" as HT <<subsystem>>
+  package "WeeklyReview" as WR <<subsystem>>
+  package "Notification" as NO <<subsystem>>
+  package "Insight" as IN <<subsystem>>
+  package "AccountSettings" as AS <<subsystem>>
+  package "Scheduler" as SC <<subsystem>>
+}
+
+package "Storage layer" {
+  package "Storage" as ST <<subsystem>>
+}
+
+WC ..> CC
+MC ..> CC
+CC ..> API
+API ..> MM
+API ..> TM
+API ..> DP
+API ..> AM
+API ..> HT
+API ..> WR
+API ..> IN
+API ..> AS
+
+TM ..> MM : mission of task
+DP ..> TM : tasks of a day
+AM ..> MM : mission of appointment
+CI ..> AM : apply external changes
+WR ..> DP
+WR ..> HT
+WR ..> MM
+IN ..> TM
+IN ..> HT
+IN ..> DP
+NO ..> AS : reminder settings
+NO ..> TM : listens
+NO ..> AM : listens
+NO ..> HT : listens
+SC ..> DP : rollover
+SC ..> NO : due reminders
+SC ..> CI : polling
+
+MM ..> ST
+TM ..> ST
+DP ..> ST
+AM ..> ST
+CI ..> ST
+HT ..> ST
+WR ..> ST
+NO ..> ST
+IN ..> ST
+AS ..> ST
+@enduml

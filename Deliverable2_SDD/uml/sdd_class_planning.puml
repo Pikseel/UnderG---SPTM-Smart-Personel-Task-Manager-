@@ -1,0 +1,93 @@
+@startuml sdd_class_planning
+!include style.iuml
+hide empty members
+skinparam nodesep 40
+skinparam ranksep 45
+title Planning core – MissionManagement, TaskManagement, DailyPlanning
+
+package "MissionManagement" <<subsystem>> {
+  class MissionService <<facade>> {
+    +getVision() : Vision
+    +saveMission(text : String) : Mission
+    +getMissionTree() : Mission
+    +createGoal(data : GoalData) : Goal
+    +getGoalProgress(goal : Goal) : Percent
+  }
+  class MissionControl <<control>>
+  class Vision <<entity>>
+  class Value <<entity>>
+  class Mission <<entity>>
+  class MissionVersion <<entity>>
+  class Role <<entity>>
+  class Goal <<entity>>
+}
+
+package "TaskManagement" <<subsystem>> {
+  class TaskService <<facade>> {
+    +capture(text : String) : InboxItem
+    +processItem(item : InboxItem, data : TaskData) : Task
+    +createTask(data : TaskData) : Task
+    +updateTask(task : Task, data : TaskData)
+    +completeTask(task : Task, date : Date)
+    +findTasks(filter : TaskFilter) : Task[*]
+  }
+  interface TaskListener {
+    +taskChanged(task : Task)
+  }
+  class InboxControl <<control>>
+  class TaskControl <<control>>
+  class InboxItem <<entity>>
+  class Task <<entity>>
+  class Context <<entity>>
+  class ChecklistItem <<entity>>
+  class TimeEntry <<entity>>
+  class TaskNote <<entity>>
+}
+
+package "DailyPlanning" <<subsystem>> {
+  class PlanningService <<facade>> {
+    +getDailyPlan(date : Date) : DailyPlan
+    +addTask(date : Date, task : Task)
+    +prioritize(entry : DailyTaskEntry, cls : PriorityClass, rank : Integer)
+    +rollover(today : Date)
+    +saveDailyNote(date : Date, text : String)
+  }
+  class PrioritizationControl <<control>>
+  class DayRolloverControl <<control>>
+  class DailyPlan <<entity>>
+  class DailyTaskEntry <<entity>>
+  class DailyNote <<entity>>
+}
+
+MissionService --> MissionControl
+MissionControl --> Mission
+Mission "1" *-- "0..*" MissionVersion
+Mission "0..1" o-- "0..*" Mission : sub-missions
+Mission "1" -- "0..*" Goal
+Role "0..1" -- "0..*" Goal
+Vision "1" -- "0..*" Value
+
+TaskService --> InboxControl
+TaskService --> TaskControl
+TaskControl --> Task
+TaskControl ..> TaskListener : notifies
+InboxControl ..> InboxItem
+Task "1" *-- "0..*" ChecklistItem
+Task "1" *-- "0..*" TimeEntry
+Task "1" *-- "0..*" TaskNote
+Task "0..*" -- "0..*" Context
+Task "0..1" o-- "0..*" Task : subtasks
+
+PlanningService --> PrioritizationControl
+PlanningService --> DayRolloverControl
+DayRolloverControl --> DailyPlan
+PrioritizationControl --> DailyTaskEntry
+DailyPlan "1" *-- "0..*" DailyTaskEntry
+DailyPlan "1" *-- "0..1" DailyNote
+
+Task "0..*" --> "1" Mission : belongs to
+Task "0..*" --> "0..1" Goal
+DailyTaskEntry "0..*" --> "1" Task
+TaskControl ..> MissionService : validates mission
+DayRolloverControl ..> TaskService : reads status
+@enduml

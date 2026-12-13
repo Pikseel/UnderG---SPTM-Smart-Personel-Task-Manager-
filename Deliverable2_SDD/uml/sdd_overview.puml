@@ -1,0 +1,51 @@
+@startuml sdd_overview
+!include style.iuml
+skinparam componentStyle uml2
+skinparam nodesep 30
+skinparam ranksep 45
+skinparam component {
+  BackgroundColor #F6F8FC
+  BorderColor #3B5B8C
+}
+title SPTM – three-layer architecture (overview)
+
+package "Interface layer" as IL {
+  component "Web Client\n(React)" as WC
+  component "Mobile Client\n(React Native)" as MC
+  component "Client Core\n(shared API client, models, cache)" as CC
+  component "REST API\n(Express, HTTPS)" as API
+}
+
+package "Application logic layer" as AL {
+  component "Mission\nManagement" as MM
+  component "Task\nManagement" as TM
+  component "Daily\nPlanning" as DP
+  component "Appointment\nManagement" as AM
+  component "Calendar\nIntegration" as CI
+  component "Habit\nTracking" as HT
+  component "Weekly\nReview" as WR
+  component "Notification" as NO
+  component "Insight\n(reports, suggestions)" as IN
+  component "Account &\nSettings" as AS
+  component "Scheduler" as SC
+}
+
+package "Storage layer" as SL {
+  component "Storage\n(repositories, ORM)" as ST
+  database "PostgreSQL" as DB
+}
+
+component "Google Calendar API\n(Outlook optional)" <<external>> as GC
+component "Firebase Cloud Messaging /\nWeb Push" <<external>> as FCM
+component "Google Sign-In\n(OAuth 2.0)" <<external>> as GS
+
+WC ..> CC
+MC ..> CC
+CC ..> API : HTTPS / JSON
+API ..> AL
+AL ..> ST
+ST ..> DB
+CI ..> GC
+NO ..> FCM
+AS ..> GS
+@enduml
