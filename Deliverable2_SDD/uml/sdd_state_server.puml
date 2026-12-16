@@ -1,0 +1,25 @@
+@startuml sdd_state_server
+!include style.iuml
+!pragma layout smetana
+skinparam defaultFontSize 13
+title Life cycle of the SPTM server (backend container)
+
+state "Connecting" as Connecting : entry / check environment variables
+state "Migrating" as Migrating : do / apply outstanding migrations
+state "Catching up" as CatchingUp : do / missed rollovers in date order
+state "Running" as Running : do / handle REST requests and ticks
+state "Database unavailable" as Degraded : do / answer with status 503, reconnect
+state "Shutting down" as Stopping : entry / SchedulerService.stop()\ndo / complete running requests and tick
+
+[*] --> Connecting : container started
+Connecting --> Migrating : connected
+Connecting --> [*] : variable missing or\nno connection after 1 min
+Migrating --> CatchingUp : schema up to date
+Migrating --> [*] : migration failed
+CatchingUp --> Running : finished or failed (retry at next tick)\n/ open HTTPS port
+Running --> Degraded : connection lost
+Degraded --> Running : connection restored
+Running --> Stopping : termination signal
+Degraded --> Stopping : termination signal
+Stopping --> [*] : finished or 30 s elapsed
+@enduml

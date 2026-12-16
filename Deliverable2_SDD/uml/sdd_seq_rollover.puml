@@ -1,0 +1,76 @@
+@startuml sdd_seq_rollover
+!include style.iuml
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 170
+skinparam ParticipantPadding 6
+skinparam defaultFontSize 13
+hide footbox
+autonumber
+title Day rollover (UC-10) across Scheduler, DailyPlanning, TaskManagement and Storage
+
+box "Scheduler" #FBFCFE
+boundary "Clock\nGateway" as CG
+end box
+box "DailyPlanning" #FBFCFE
+participant "Planning\nService" as PS <<facade>>
+control "DayRollover\nControl" as R
+entity "previous :\nDailyPlan" as Y
+entity "current :\nDailyPlan" as D
+entity "entry :\nDailyTaskEntry" as E
+end box
+box "TaskManagement" #FBFCFE
+participant "Task\nService" as TS <<facade>>
+end box
+box "Storage" #FBFCFE
+participant "DailyPlan\nRepository" as DB
+end box
+
+[-> CG : tick(now)
+activate CG
+CG -> PS : rollover(today)
+activate PS
+PS -> R : rollover(today)
+activate R
+
+loop for each missed day up to today, in date order
+  R -> DB : beginTransaction()
+  activate DB
+  DB --> R : started
+  deactivate DB
+  R -> DB : findPlans(day - 1, day)
+  activate DB
+  DB --> R : previous, current [0..1]
+  deactivate DB
+  opt no plan exists for day
+    R -> D ** : create(day)
+  end
+  R -> TS : findTasks(unfinished on day - 1)
+  activate TS
+  TS --> R : tasks
+  deactivate TS
+  loop for each task not yet in current
+    R -> E ** : create(task, class, rank, carriedOver = true)
+    R -> D : add(entry)
+    activate D
+    D --> R : added
+    deactivate D
+  end
+  R -> Y : setRolledOver(true)
+  activate Y
+  Y --> R : done
+  deactivate Y
+  R -> DB : saveAndCommit(previous, current)
+  activate DB
+  break database error: repeated at the next tick
+    DB --> R : failure (rolled back)
+  end
+  DB --> R : committed
+  deactivate DB
+end
+
+R --> PS : result
+deactivate R
+PS --> CG : result
+deactivate PS
+deactivate CG
+@enduml
