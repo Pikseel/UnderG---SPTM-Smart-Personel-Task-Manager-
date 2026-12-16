@@ -9,7 +9,7 @@ Everyone edits **only their own files** in `sections/` (the owner is written at 
 | Mehmet Akif Çavuş | 1 Introduction, 3.1 Overview, 3.2 Subsystem decomposition (`01_introduction.md`, `03_1_overview.md`, `03_2_subsystem_decomposition.md`) and diagrams `sdd_overview`, `sdd_subsystems`, `sdd_class_*` | **Complete** (13 Dec) |
 | Yusuf Eren Nalbant | 3.3 Hardware/software mapping, 3.4 Persistent data management (`03_3_*.md`, `03_4_*.md`) and diagrams `sdd_deployment`, `sdd_data_schema`, `sdd_data_schema_support` | **Complete** (16 Dec) |
 | Yunus Emre Manav | 3.5 Access control and security, 3.6 Global software control, 3.7 Boundary conditions (`03_5_*.md`, `03_6_*.md`, `03_7_*.md`) | **Complete** (16 Dec) |
-| Abdullah Sağlam | 2 Current software architecture, 4 Subsystem services, 5 Glossary, 6 Traceability (`02_*.md`, `04_*.md`, `05_*.md`, `06_*.md`) | 18 Dec |
+| Abdullah Sağlam | 2 Current software architecture, 4 Subsystem services, 5 Glossary, 6 Traceability (`02_*.md`, `04_*.md`, `05_*.md`, `06_*.md`) | **Complete; technical review complete** (16 Dec); team sign-off pending; due 18 Dec |
 | Team (to be agreed) | Final build, consistency check and submission | 19–20 Dec |
 
 Sections 1, 3.1 and 3.2 are final; the rest of the document builds on their names and IDs.
@@ -48,4 +48,14 @@ python3 build/build.py          # renders uml/*.puml, builds SDD_SPTM.docx and S
 python3 build/build.py --final  # same, but fails if a TODO block is left
 ```
 
-Requires LibreOffice, Python packages `python-docx`, `pdfplumber`, `Pillow`, and PlantUML (`plantuml` on PATH or `PLANTUML_JAR`).
+Requires `python-docx` and either LibreOffice with `pdfplumber`, or Microsoft Word on Windows with `pywin32`. Diagram rendering requires PlantUML (`plantuml` on PATH or `PLANTUML_JAR`). The existing PNGs can be reused with `--no-uml` when diagram sources have not changed.
+
+On Windows with Word installed, use `python build/build.py --final --no-uml --word`. Word runs hidden, updates the table of contents and exports the PDF. The Word path is selected automatically on Windows when LibreOffice (`soffice`) is not on PATH. Markdown links to public sources are preserved as clickable links in the output.
+
+Completion records document preparation, not team approval. Review and correct the AI-assisted sections and their traceability mappings before submission (NFR-I3).
+
+Abdullah's technical review, corrections and remaining cross-section findings are recorded in [review/abdullah_review.md](review/abdullah_review.md). Run `python build/validate.py --artifacts` after building to check the RAD requirement sets, original facade signatures, glossary, source links and generated document content.
+
+The supplied assignment and identical course template were checked on 17 Dec; see [review/assignment_compliance.md](review/assignment_compliance.md). The assignment requires GitHub repository delivery by **20 Dec 2026, 23:59**. Local document preparation does not establish that repository submission has occurred.
+
+Commit `SDD_SPTM.build.json` alongside the DOCX/PDF. The builder records SHA-256 hashes of the sections, diagram sources/images, template and build script, plus both outputs. `--artifacts` verifies these contents rather than file modification times, so a fresh Git checkout does not falsely mark the PDF as stale. Text hashes normalize CRLF/LF line endings.

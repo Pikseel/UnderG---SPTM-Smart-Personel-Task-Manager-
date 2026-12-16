@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
 """Build the SDD (docx + pdf) from sections/*.md and uml/*.puml.
 
-Usage (from Deliverable2_SDD/):   python3 build/build.py [--final] [--no-uml]
+Usage (from Deliverable2_SDD/): python build/build.py [--final] [--no-uml] [--word]
 
-Needs: LibreOffice (soffice), python-docx, pdfplumber, Pillow,
-and PlantUML (`plantuml` on PATH, or PLANTUML_JAR=/path/to/plantuml.jar).
+Needs: python-docx, and either LibreOffice (soffice) with pdfplumber,
+or Microsoft Word on Windows with pywin32. PlantUML is required to render UML
+(`plantuml` on PATH, or PLANTUML_JAR=/path/to/plantuml.jar).
 --final  refuses to build while a section still contains a TODO block.
 --no-uml skips rendering and uses the PNGs already in uml/.
+--word   uses Word to update the contents and export PDF; automatic on Windows
+         when soffice is not on PATH. Word runs hidden and closes after export.
 """
-import copy, glob, os, re, shutil, subprocess, sys, tempfile
+import copy, glob, hashlib, json, os, re, shutil, subprocess, sys, tempfile
+from pathlib import Path
 
 import docx
-import pdfplumber
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SECTIONS = os.path.join(ROOT, "sections")
@@ -19,6 +22,7 @@ UML = os.path.join(ROOT, "uml")
 TEMPLATE = os.path.join(ROOT, "template", "SDD_Template.docx")
 OUT_DOCX = os.path.join(ROOT, "SDD_SPTM.docx")
 OUT_PDF = os.path.join(ROOT, "SDD_SPTM.pdf")
+OUT_MANIFEST = os.path.join(ROOT, "SDD_SPTM.build.json")
 
 COVER = {
     "project": "Smart Personal Task Manager (SPTM)",
@@ -62,13 +66,31 @@ def collect_markdown(final):
     return "\n\n".join(parts) + "\n"
 
 
-INLINE = re.compile(r"(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)")
+INLINE = re.compile(r"(\[[^\]]+\]\(https?://[^\s)]+\)|\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)")
 
 
 def add_inline(p, text, size=None, italic=False):
     from docx.shared import Pt
     for part in INLINE.split(text):
         if not part:
+            continue
+        link = re.fullmatch(r"\[([^\]]+)\]\((https?://[^\s)]+)\)", part)
+        if link:
+            from docx.opc.constants import RELATIONSHIP_TYPE as RT
+            from docx.oxml import OxmlElement
+            from docx.oxml.ns import qn
+            hyperlink = OxmlElement("w:hyperlink")
+            hyperlink.set(qn("r:id"), p.part.relate_to(link.group(2), RT.HYPERLINK, is_external=True))
+            run = OxmlElement("w:r")
+            props = OxmlElement("w:rPr")
+            style = OxmlElement("w:rStyle"); style.set(qn("w:val"), "Hyperlink")
+            props.append(style)
+            if size:
+                font_size = OxmlElement("w:sz"); font_size.set(qn("w:val"), str(size * 2))
+                props.append(font_size)
+            run.append(props)
+            label = OxmlElement("w:t"); label.text = link.group(1)
+            run.append(label); hyperlink.append(run); p._p.append(hyperlink)
             continue
         if part.startswith("**"):
             r = p.add_run(part[2:-2]); r.bold = True
@@ -91,7 +113,7 @@ def render_markdown(doc, md):
     from docx.enum.text import WD_ALIGN_PARAGRAPH
     from docx.oxml import OxmlElement
     from docx.oxml.ns import qn
-    from PIL import Image
+    from docx.image.image import Image
     sec = doc.sections[0]
     text_w = sec.page_width - sec.left_margin - sec.right_margin
     lines = md.splitlines()
@@ -110,7 +132,8 @@ def render_markdown(doc, md):
             p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
             p.paragraph_format.keep_with_next = True
             if os.path.exists(path):
-                w, h = Image.open(path).size
+                img = Image.from_file(path)
+                w, h = img.px_width, img.px_height
                 width = text_w
                 if w < 1100:                      # small diagrams: keep natural size
                     width = min(text_w, Emu(int(w * 9525 * 0.85)))
@@ -303,6 +326,7 @@ def set_toc_pages(doc, pages):
 
 def heading_pages(pdf_path, entries):
     """entries: [(number, title)] in document order -> {number: page}."""
+    import pdfplumber
     lines = []
     with pdfplumber.open(pdf_path) as pdf:
         for no, page in enumerate(pdf.pages, 1):
@@ -324,8 +348,61 @@ def to_pdf(docx_path, outdir):
     return os.path.join(outdir, os.path.splitext(os.path.basename(docx_path))[0] + ".pdf")
 
 
+def to_pdf_word(docx_path, pdf_path):
+    """Update the template's actual TOC fields and export with installed Word."""
+    import pythoncom
+    import win32com.client
+
+    pythoncom.CoInitialize()
+    word = document = None
+    try:
+        word = win32com.client.DispatchEx("Word.Application")
+        word.Visible = False
+        word.DisplayAlerts = 0
+        word.AutomationSecurity = 3  # Do not run macros in the document/template.
+        document = word.Documents.Open(
+            os.path.abspath(docx_path), ConfirmConversions=False, ReadOnly=False,
+            AddToRecentFiles=False, Visible=False, NoEncodingDialog=True,
+        )
+        document.Fields.Update()
+        for contents in document.TablesOfContents:
+            contents.Update()
+        document.Repaginate()
+        for contents in document.TablesOfContents:
+            contents.UpdatePageNumbers()
+        document.Save()
+        document.ExportAsFixedFormat(os.path.abspath(pdf_path), 17, OpenAfterExport=False)
+    finally:
+        if document is not None:
+            document.Close(SaveChanges=False)
+        if word is not None:
+            word.Quit()
+        pythoncom.CoUninitialize()
+
+
+def write_build_manifest():
+    """Record content hashes; Git checkout times do not indicate stale output."""
+    root = Path(ROOT)
+    paths = {root / "build/build.py", Path(TEMPLATE)}
+    for pattern in ("sections/*.md", "uml/*.puml", "uml/*.iuml", "uml/*.png"):
+        paths.update(root.glob(pattern))
+    inputs = {}
+    for path in sorted(paths):
+        content = path.read_bytes()
+        if path.suffix in {".md", ".py", ".puml", ".iuml"}:
+            content = content.replace(b"\r\n", b"\n")
+        inputs[path.relative_to(root).as_posix()] = hashlib.sha256(content).hexdigest()
+    outputs = {Path(path).name: hashlib.sha256(Path(path).read_bytes()).hexdigest()
+               for path in (OUT_DOCX, OUT_PDF)}
+    Path(OUT_MANIFEST).write_text(
+        json.dumps({"version": 1, "inputs": inputs, "outputs": outputs}, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+
 def main():
     final = "--final" in sys.argv
+    use_word = "--word" in sys.argv or (os.name == "nt" and not shutil.which("soffice"))
     if "--no-uml" not in sys.argv:
         render_uml()
     with tempfile.TemporaryDirectory() as tmp:
@@ -336,6 +413,12 @@ def main():
         tidy_tables_and_captions(doc)
         doc.save(OUT_DOCX)
 
+        if use_word:
+            to_pdf_word(OUT_DOCX, OUT_PDF)
+            write_build_manifest()
+            print("built", OUT_DOCX, "and", OUT_PDF, "using Word")
+            return
+
         # second pass: page numbers in the table of contents
         pdf = to_pdf(OUT_DOCX, tmp)
         doc = docx.Document(OUT_DOCX)
@@ -343,6 +426,7 @@ def main():
         set_toc_pages(doc, heading_pages(pdf, entries))
         doc.save(OUT_DOCX)
         shutil.copy(to_pdf(OUT_DOCX, tmp), OUT_PDF)
+    write_build_manifest()
     print("built", OUT_DOCX, "and", OUT_PDF)
 
 
