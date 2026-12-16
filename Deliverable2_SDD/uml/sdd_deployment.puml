@@ -1,0 +1,71 @@
+@startuml sdd_deployment
+!include style.iuml
+skinparam nodesep 60
+skinparam ranksep 80
+skinparam node {
+  BackgroundColor #F6F8FC
+  BorderColor #3B5B8C
+}
+title SPTM – deployment (hardware/software mapping)
+
+node "User's PC" <<device>> as PC {
+  node BR <<executionEnvironment>> [
+    **Web browser**
+    (Chrome, Firefox, Safari, Edge)
+    ----
+    <<artifact>> sptm-web
+    (WebClient, ClientCore)
+  ]
+}
+
+node "Android phone" <<device>> as PH {
+  node AOS <<executionEnvironment>> [
+    **Android OS**
+    (React Native / Expo runtime)
+    ----
+    <<artifact>> sptm-mobile.apk
+    (MobileClient, ClientCore)
+    <<artifact>> local cache, offline queue
+  ]
+}
+
+node "Cloud server (Linux VM, Docker Engine)" <<device>> as SRV {
+  node BEC <<executionEnvironment>> [
+    **backend container**
+    (Docker, Node.js 22 LTS)
+    ----
+    <<artifact>> sptm-backend
+    (Express: RestApi, SS-5 … SS-15,
+    Storage repositories, Prisma Client)
+    <<artifact>> sptm-web (static files)
+  ]
+  node DBC <<executionEnvironment>> [
+    **database container**
+    (Docker, PostgreSQL 16)
+    ----
+    <<artifact>> sptm database
+    <<artifact>> weekly backup
+    (pg_dump, encrypted)
+  ]
+}
+
+node GOOG <<device>> <<external>> [
+  **Google cloud services**
+  ----
+  Google Identity (Google Sign-In)
+  Google Calendar API
+  Firebase Cloud Messaging
+]
+node MSG <<device>> <<external>> [
+  **Microsoft Graph**
+  (optional, FR-53)
+]
+
+BR -right- GOOG : HTTPS: sign-in (OpenID Connect),\nWeb Push notifications
+GOOG -right- AOS : HTTPS: sign-in (OpenID Connect),\nFCM notifications
+BR -down- BEC : HTTPS\nREST / JSON
+AOS -down- BEC : HTTPS\nREST / JSON
+BEC -up- GOOG : HTTPS: ID token check,\nCalendar API (OAuth 2.0),\nFCM HTTP v1
+BEC -right- DBC : PostgreSQL protocol\n(internal Docker network)
+BEC .down. MSG : HTTPS, OAuth 2.0
+@enduml

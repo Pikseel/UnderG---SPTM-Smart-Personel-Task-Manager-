@@ -1,0 +1,135 @@
+@startuml sdd_data_schema_support
+!include style.iuml
+hide methods
+hide circle
+skinparam nodesep 40
+skinparam ranksep 55
+title Database schema – appointments, calendars, habits, weekly review and notifications
+
+class Appointment <<table>> {
+  PK id : uuid
+  FK ownerId : uuid
+  FK missionId : uuid [0..1]
+  FK calendarAccountId : uuid [0..1]
+  title : text
+  start : timestamptz
+  end : timestamptz
+  location : text
+}
+class RecurrenceRule <<table>> {
+  PK, FK appointmentId : uuid
+  FK ownerId : uuid
+  frequency : Frequency
+  daysOfWeek : smallint[]
+  endDate : date [0..1]
+}
+class AppointmentNote <<table>> {
+  PK id : uuid
+  FK ownerId : uuid
+  FK appointmentId : uuid
+  textEnc : bytea
+  createdAt : timestamptz
+}
+class CalendarAccount <<table>> {
+  PK id : uuid
+  FK ownerId : uuid
+  provider : CalendarProvider
+  accountName : text
+  refreshTokenEnc : bytea
+  syncToken : text [0..1]
+  lastSyncedAt : timestamptz [0..1]
+}
+class SyncRecord <<table>> {
+  PK id : uuid
+  FK ownerId : uuid
+  FK calendarAccountId : uuid
+  FK appointmentId : uuid {unique}
+  externalEventId : text
+  lastSyncedAt : timestamptz
+  status : SyncStatus
+  retryCount : int
+  --
+  unique (calendarAccountId, externalEventId)
+}
+class Habit <<table>> {
+  PK id : uuid
+  FK ownerId : uuid
+  name : text
+  type : HabitType
+  targetDaysPerWeek : smallint
+  startDate : date
+  reminderTime : time [0..1]
+}
+class HabitCheck <<table>> {
+  PK, FK habitId : uuid
+  PK date : date
+  FK ownerId : uuid
+  done : boolean
+}
+class WeeklyPlan <<table>> {
+  PK id : uuid
+  FK ownerId : uuid
+  weekStart : date
+  --
+  unique (ownerId, weekStart)
+}
+class KeyTask <<table>> {
+  PK, FK weeklyPlanId : uuid
+  PK, FK taskId : uuid
+  FK roleId : uuid
+  FK ownerId : uuid
+  plannedDate : date [0..1]
+}
+class WeeklyReview <<table>> {
+  PK, FK weeklyPlanId : uuid
+  FK ownerId : uuid
+  wentWellEnc : bytea
+  wentBadlyEnc : bytea
+  proudOfEnc : bytea
+}
+class Reminder <<table>> {
+  PK id : uuid
+  FK ownerId : uuid
+  purpose : ReminderPurpose
+  FK taskId : uuid [0..1]
+  FK appointmentId : uuid [0..1]
+  FK habitId : uuid [0..1]
+  remindAt : timestamptz
+  sentAt : timestamptz [0..1]
+}
+class DeviceRegistration <<table>> {
+  PK id : uuid
+  FK ownerId : uuid
+  channel : ChannelType
+  token : text {unique}
+  lastSeenAt : timestamptz
+}
+class Task <<table>>
+class Mission <<table>>
+class Role <<table>>
+hide Task members
+hide Mission members
+hide Role members
+
+Appointment "1" -- "0..1" RecurrenceRule
+Appointment "1" -- "0..*" AppointmentNote
+Mission "0..1" -- "0..*" Appointment
+CalendarAccount "0..1" -- "0..*" Appointment
+CalendarAccount "1" -- "0..*" SyncRecord
+Appointment "1" -- "0..1" SyncRecord
+Appointment "0..1" -- "0..*" Task : follow-up\n(Task.appointmentId)
+Habit "1" -- "0..*" HabitCheck
+WeeklyPlan "1" -- "0..*" KeyTask
+Task "1" -- "0..*" KeyTask
+Role "1" -- "0..*" KeyTask
+WeeklyPlan "1" -- "0..1" WeeklyReview
+Reminder "0..*" -- "0..1" Task
+Reminder "0..*" -- "0..1" Appointment
+Reminder "0..*" -- "0..1" Habit
+
+note bottom of DeviceRegistration
+  Every table has ownerId (FK to User.id,
+  ON DELETE CASCADE); not drawn.
+  Task, Mission and Role: see Figure 3.4-1.
+end note
+@enduml

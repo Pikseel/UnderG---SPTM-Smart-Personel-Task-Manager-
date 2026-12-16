@@ -1,0 +1,183 @@
+@startuml sdd_data_schema
+!include style.iuml
+hide methods
+hide circle
+skinparam nodesep 40
+skinparam ranksep 55
+title Database schema – planning core tables (PostgreSQL, managed by Prisma)
+
+class User <<table>> {
+  PK id : uuid
+  googleSubject : text {unique}
+  name : text
+  email : text
+  timeZone : text
+}
+class Settings <<table>> {
+  PK, FK ownerId : uuid
+  morningPlanningTime : time
+  weeklyReviewDay : smallint
+  weeklyReviewTime : time
+  taskLeadMinutes : int
+  appointmentLeadMinutes : int
+  prioritySuggestions : boolean
+  weeklySuggestions : boolean
+  habitReminders : boolean
+}
+class Vision <<table>> {
+  PK id : uuid
+  FK ownerId : uuid {unique}
+  statementEnc : bytea
+}
+class Value <<table>> {
+  PK id : uuid
+  FK ownerId : uuid
+  FK visionId : uuid
+  name : text
+  description : text
+}
+class Mission <<table>> {
+  PK id : uuid
+  FK ownerId : uuid
+  FK parentMissionId : uuid [0..1]
+  isMain : boolean
+  statementEnc : bytea
+  status : text
+  lastUpdated : timestamptz
+}
+class MissionVersion <<table>> {
+  PK id : uuid
+  FK ownerId : uuid
+  FK missionId : uuid
+  statementEnc : bytea
+  savedOn : timestamptz
+}
+class Role <<table>> {
+  PK id : uuid
+  FK ownerId : uuid
+  name : text
+  description : text
+}
+class Goal <<table>> {
+  PK id : uuid
+  FK ownerId : uuid
+  FK missionId : uuid
+  FK parentGoalId : uuid [0..1]
+  FK roleId : uuid [0..1]
+  title : text
+  description : text
+  targetDate : date
+  status : text
+  archivedOn : date [0..1]
+}
+class InboxItem <<table>> {
+  PK id : uuid
+  FK ownerId : uuid
+  text : text
+  capturedAt : timestamptz
+}
+class Task <<table>> {
+  PK id : uuid
+  FK ownerId : uuid
+  FK missionId : uuid
+  FK goalId : uuid [0..1]
+  FK parentTaskId : uuid [0..1]
+  FK appointmentId : uuid [0..1]
+  title : text
+  description : text
+  dueDateTime : timestamptz [0..1]
+  location : text
+  importance : boolean
+  urgency : boolean
+  estimatedEffortMin : int
+  status : TaskStatus
+  isNextAction : boolean
+  deferredUntil : date [0..1]
+  archived : boolean
+  completedOn : date [0..1]
+}
+class Context <<table>> {
+  PK id : uuid
+  FK ownerId : uuid
+  name : text
+}
+class TaskContext <<table>> {
+  PK, FK taskId : uuid
+  PK, FK contextId : uuid
+  FK ownerId : uuid
+}
+class ChecklistItem <<table>> {
+  PK id : uuid
+  FK ownerId : uuid
+  FK taskId : uuid
+  text : text
+  done : boolean
+  position : int
+}
+class TimeEntry <<table>> {
+  PK id : uuid
+  FK ownerId : uuid
+  FK taskId : uuid
+  date : date
+  durationMin : int
+}
+class TaskNote <<table>> {
+  PK id : uuid
+  FK ownerId : uuid
+  FK taskId : uuid
+  textEnc : bytea
+  createdAt : timestamptz
+}
+class DailyPlan <<table>> {
+  PK id : uuid
+  FK ownerId : uuid
+  date : date
+  rolledOver : boolean
+  --
+  unique (ownerId, date)
+}
+class DailyTaskEntry <<table>> {
+  PK id : uuid
+  FK ownerId : uuid
+  FK dailyPlanId : uuid
+  FK taskId : uuid
+  priorityClass : PriorityClass [0..1]
+  rank : int [0..1]
+  carriedOver : boolean
+  --
+  unique (dailyPlanId, taskId)
+}
+class DailyNote <<table>> {
+  PK id : uuid
+  FK ownerId : uuid
+  FK dailyPlanId : uuid {unique}
+  textEnc : bytea
+  createdAt : timestamptz
+}
+
+User "1" -- "1" Settings
+Vision "1" -- "0..*" Value
+Mission "1" -- "0..*" MissionVersion
+Mission "0..1" -- "0..*" Mission : parentMissionId
+Mission "1" -- "0..*" Goal
+Goal "0..1" -- "0..*" Goal : parentGoalId
+Role "0..1" -- "0..*" Goal
+Mission "1" -- "0..*" Task
+Goal "0..1" -- "0..*" Task
+Task "0..1" -- "0..*" Task : parentTaskId
+Task "1" -- "0..*" TaskContext
+Context "1" -- "0..*" TaskContext
+Task "1" -- "0..*" ChecklistItem
+Task "1" -- "0..*" TimeEntry
+Task "1" -- "0..*" TaskNote
+DailyPlan "1" -- "0..*" DailyTaskEntry
+Task "1" -- "0..*" DailyTaskEntry
+DailyPlan "1" -- "0..1" DailyNote
+
+note top of User
+  Every table except User has ownerId (FK to User.id,
+  ON DELETE CASCADE); these links are not drawn.
+  createdAt / updatedAt columns are omitted.
+  Columns ending in Enc are encrypted (AES-256-GCM).
+end note
+@enduml
