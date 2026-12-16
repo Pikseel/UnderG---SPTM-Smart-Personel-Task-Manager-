@@ -29,5 +29,5 @@ All `.puml` files include `style.iuml` for a common look.
 |---|---|
 | [`Deliverable2_SDD/sections/`](Deliverable2_SDD/sections) | One Markdown file per SDD section; the owner is written at the top of each file |
 | [`Deliverable2_SDD/uml/`](Deliverable2_SDD/uml) | PlantUML sources (`sdd_*.puml`) and rendered diagrams |
-| [`Deliverable2_SDD/CONTRIBUTING.md`](Deliverable2_SDD/CONTRIBUTING.md) | Writing, naming and diagram rules for the team |
+| [`Deliverable2_SDD/CONTRIBUTING.md`](Deliverable2_SDD/CONTRIBUTING.md) | Division of work, writing, naming and diagram rules for the team |
 | [`Deliverable2_SDD/build/build.py`](Deliverable2_SDD/build/build.py) | Builds `SDD_SPTM.docx` and `SDD_SPTM.pdf` from the sections on the course template |

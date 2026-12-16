@@ -11,4 +11,4 @@ STATUS: to do (start after 3.2 is pushed)
 > - Start from the facade operations already in the class diagrams (MissionService, TaskService, PlanningService, AppointmentService, CalendarService, HabitService, ReviewService, NotificationService, InsightService, AccountService, SchedulerService) and complete them so that every Must requirement of the RAD is covered by at least one service.
 > - Also list the two listener interfaces (TaskListener, AppointmentListener) and the two provider interfaces (CalendarProvider, NotificationChannel).
 > - Optional: the REST endpoints of RestApi (SS-4), e.g. `GET /days/{date}`, `POST /tasks`.
-> - If an operation is missing from a class diagram, tell Akif so the diagram and this section stay consistent.
+> - Sections 3.1 and 3.2 are final: use the facade operations as they are. If an operation is really missing, add it here and say in one sentence that it extends the facade shown in Section 3.2.

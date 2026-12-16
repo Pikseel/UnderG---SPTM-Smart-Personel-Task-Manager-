@@ -1,6 +1,18 @@
 # Contributing to the SDD (Deliverable 2)
 
-Everyone edits **only their own files** in `sections/` (the owner is written at the top of each file). Akif builds the final document.
+Everyone edits **only their own files** in `sections/` (the owner is written at the top of each file).
+
+## Division of work
+
+| Owner | Sections (files) | Status / due |
+|---|---|---|
+| Mehmet Akif Çavuş | 1 Introduction, 3.1 Overview, 3.2 Subsystem decomposition (`01_introduction.md`, `03_1_overview.md`, `03_2_subsystem_decomposition.md`) and diagrams `sdd_overview`, `sdd_subsystems`, `sdd_class_*` | **Complete** (13 Dec) |
+| Yusuf Eren Nalbant | 3.3 Hardware/software mapping, 3.4 Persistent data management (`03_3_*.md`, `03_4_*.md`) | 18 Dec |
+| Yunus Emre Manav | 3.5 Access control and security, 3.6 Global software control, 3.7 Boundary conditions (`03_5_*.md`, `03_6_*.md`, `03_7_*.md`) | 18 Dec |
+| Abdullah Sağlam | 2 Current software architecture, 4 Subsystem services, 5 Glossary, 6 Traceability (`02_*.md`, `04_*.md`, `05_*.md`, `06_*.md`) | 18 Dec |
+| Team (to be agreed) | Final build, consistency check and submission | 19–20 Dec |
+
+Sections 1, 3.1 and 3.2 are final; the rest of the document builds on their names and IDs.
 
 ## Writing your section
 
@@ -28,7 +40,7 @@ Everyone edits **only their own files** in `sections/` (the owner is written at 
 
 Each owner sends Abdullah the requirement rows for Section 6 (requirement → subsystem → classes) for the parts they designed.
 
-## Building (Akif)
+## Building (any team member)
 
 ```bash
 cd Deliverable2_SDD

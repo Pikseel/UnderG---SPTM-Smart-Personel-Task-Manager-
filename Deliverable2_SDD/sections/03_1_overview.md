@@ -1,6 +1,6 @@
 <!--
 OWNER: Mehmet Akif Çavuş
-STATUS: draft v1 (13 Dec)
+STATUS: complete (13 Dec)
 -->
 
 # Proposed software architecture
