@@ -28,8 +28,8 @@ Table 6-1. Functional requirements to subsystems and classes, grouped by RAD mod
 | FR-11 | A | SS-1, SS-2, SS-5 | VisionBoardView, MissionService, Vision, Value, Mission, Role, Goal | 3.2, 4 |
 | FR-12 | A | SS-1, SS-2, SS-5, SS-6, SS-7 | TaskForm, TaskListView, DailyPlanView, MissionService, Mission | 3.2, 4 |
 | FR-13 | A | SS-5, SS-6, SS-13 | MissionService, MissionControl, TaskService, Goal, Mission, ReportControl | 3.2, 3.4, 4 |
-| FR-14 | A | SS-5 | MissionService, MissionControl, Goal | 3.2, 4 |
-| FR-82 | A | SS-5, SS-16 | MissionService, Goal.completedOn, Goal.archivedOn, MissionRepository | 3.2, 3.4, 4 |
+| FR-14 | A | SS-5 | MissionService.completeGoal, MissionService.reopenGoal, MissionControl, Goal | 3.2, 3.4, 4 |
+| FR-82 | A | SS-5, SS-16 | MissionService.completeGoal, MissionService.reopenGoal, Goal.completedOn, Goal.archivedOn, MissionRepository | 3.2, 3.4, 4 |
 | FR-15 | B | SS-1, SS-2, SS-6 | CaptureView, TaskService, InboxControl, InboxItem | 3.2, 4 |
 | FR-16 | B | SS-2, SS-6 | CaptureView, SpeechGateway, TaskService, InboxItem | 3.2, 4 |
 | FR-17 | B | SS-4, SS-6, SS-7, SS-8, SS-16 | Route handlers, TaskService, InboxControl, InboxItem, PlanningService, AppointmentService, repositories | 3.2, 3.4, 4 |
@@ -72,11 +72,11 @@ Table 6-1. Functional requirements to subsystems and classes, grouped by RAD mod
 | FR-51 | D | SS-1, SS-2, SS-8 | CalendarView, AppointmentService, Appointment | 3.2, 4 |
 | FR-52 | D | SS-9, SS-8 | CalendarService, CalendarSyncControl, CalendarProvider, GoogleCalendarAdapter, CalendarAccount, AppointmentService | 3.2, 3.3, 3.5, 4 |
 | FR-53 | D | SS-9, SS-8 | CalendarService, CalendarProvider, OutlookCalendarAdapter, AppointmentService; conditional device adapter behind CalendarProvider | 3.2, 3.3, 4 |
-| FR-54 | D | SS-8, SS-9, SS-16 | AppointmentListener, CalendarSyncControl, CalendarProvider, SyncRecord.pendingOperation and nullable appointmentId | 3.2, 3.4, 3.6, 4 |
+| FR-54 | D | SS-8, SS-9, SS-16 | AppointmentListener, CalendarSyncControl, CalendarProvider, SyncRecord.pendingOperation, SyncRecord.createAttempted, nullable appointmentId and stable externalEventId | 3.2, 3.4, 3.6, 4 |
 | FR-55 | D | SS-15, SS-9, SS-8 | ClockGateway, CalendarService, CalendarSyncControl, CalendarProvider, AppointmentService | 3.2, 3.6, 4 |
 | FR-56 | D | SS-8, SS-9 | AppointmentService, Appointment, CalendarAccount, CalendarView | 3.2, 4 |
-| FR-57 | D | SS-9, SS-8 | CalendarSyncControl, CalendarProvider, SyncRecord, AppointmentListener, AppointmentService | 3.6, 3.7, 4 |
-| FR-58 | D | SS-9, SS-8, SS-16 | CalendarSyncControl, CalendarProvider, SyncRecord.pendingOperation, SyncRecord.retryCount, AppointmentListener, CalendarAccountRepository | 3.4, 3.6, 3.7, 4 |
+| FR-57 | D | SS-9, SS-8 | CalendarSyncControl, CalendarProvider.readEvent, CalendarProvider.updateEvent, CalendarProvider.deleteEvent, SyncRecord.externalRevision, SyncRecord.pendingModifiedAt, AppointmentService | 3.4, 3.6, 3.7, 4 |
+| FR-58 | D | SS-9, SS-8, SS-16 | CalendarSyncControl, CalendarProvider, SyncRecord.pendingOperation, SyncRecord.retryCount, SyncRecord.createAttempted, SyncRecord.createPayloadEnc, AppointmentListener, CalendarAccountRepository | 3.4, 3.6, 3.7, 4 |
 | FR-59 | E | SS-10 | HabitService, HabitControl, Habit | 3.2, 4 |
 | FR-60 | E | SS-1, SS-2, SS-10 | HabitTrackerView, HabitService, HabitControl, Habit, HabitCheck | 3.2, 4 |
 | FR-61 | E | SS-10 | HabitService, HabitControl, HabitCheck | 3.2, 4 |
@@ -183,4 +183,4 @@ Table 6-4. Requirement coverage of all subsystems in Table 3.2-1
 
 **Consolidation and review.** Tables 6-1–6-3 incorporate the supplied traceability rows for Yunus's Sections 3.5–3.7 and the team's final design decisions of 18 December. Every FR appears once in Table 6-1, every NFR once in Table 6-2, every DG once in Table 6-3 and every SS once in Table 6-4. Section 4 provides a service mapping for all 52 Must functional requirements.
 
-The agreed design uses 5-minute calendar polling, a persistent pending DELETE with a nullable appointment link, and Goal.completedOn separate from Goal.archivedOn. The service and traceability contracts above reflect these decisions. Final integration checks that the data schema and control-flow sections use the same contracts. Design coverage does not establish runtime test results; implementation acceptance and team sign-off remain separate checks (NFR-I3).
+The design uses 5-minute polling, revision-checked calendar writes, durable pending deletion and uncertain-create state, explicit goal completion/reopening, and Goal.completedOn separate from Goal.archivedOn. Rollover queries due deferrals independently of previous-day entries; historical browsing retains per-date membership/priorities without promising immutable task snapshots. The service and traceability contracts above reflect these decisions. Final integration checks that the data schema and control-flow sections use the same contracts. Design coverage does not establish runtime test results; implementation acceptance and team sign-off remain separate checks (NFR-I3).

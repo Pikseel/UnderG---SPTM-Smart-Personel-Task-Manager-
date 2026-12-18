@@ -1,5 +1,6 @@
 @startuml sdd_class_planning
 !include style.iuml
+!pragma layout smetana
 hide empty members
 skinparam nodesep 60
 skinparam ranksep 45
@@ -12,6 +13,8 @@ package "MissionManagement" <<subsystem>> {
     +getMissionTree() : Mission
     +createGoal(data : GoalData) : Goal
     +getGoalProgress(goal : Goal) : Percent
+    +completeGoal(goal : Goal, date : Date)
+    +reopenGoal(goal : Goal)
   }
   class MissionControl <<control>>
   class Vision <<entity>>
@@ -89,5 +92,5 @@ Mission "1" <-- "0..*" Task : belongs to
 Goal "0..1" <-- "0..*" Task : contributes to
 DailyTaskEntry "0..*" --> "1" Task
 TaskControl ..> MissionService : validates mission
-DayRolloverControl ..> TaskService : reads status
+DayRolloverControl ..> TaskService : checks eligibility / reactivates deferrals
 @enduml

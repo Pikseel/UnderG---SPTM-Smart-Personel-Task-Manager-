@@ -17,8 +17,8 @@ Sections 1, 3.1 and 3.2 are final; the rest of the document builds on their name
 ## Decisions (18 Dec) – final, no further discussion needed
 
 1. **Calendar polling.** External calendars are polled every 5 minutes and when the user refreshes the calendar. Worst case: 5 min poll wait + 1 min Scheduler tick + a few seconds API/processing, well within the 15 min of NFR-P4. Use "every 5 minutes" everywhere.
-2. **Pending external delete.** `SyncRecord` gets `pendingOperation : SyncOperation` (NONE, PUSH, DELETE) and `retryCount`; its link to `Appointment` is `0..1`. On a local delete the record is set to DELETE and unlinked in the same transaction; the external delete is sent after the commit and retried at every poll until it succeeds; then the record is removed (FR-54, FR-58).
-3. **Goal completion date.** `Goal` gets `completedOn : date [0..1]`, separate from `archivedOn`; `getAchievements` uses `completedOn` (FR-82).
+2. **Pending external delete.** `SyncRecord` gets `pendingOperation : SyncOperation` (NONE, PUSH, DELETE) and `retryCount`; its link to `Appointment` is `0..1`. On local deletion, cancel a never-attempted queued create; otherwise queue DELETE with its modification time and unlink the appointment in the same transaction. Retain a stable external ID and encrypted initial payload for uncertain creates until settled. Reads and conflict comparison precede conditional writes; a 412 causes re-evaluation (Sections 3.4, 3.6; FR-54, FR-57, FR-58).
+3. **Goal completion date.** `Goal` gets `completedOn : date [0..1]`, separate from `archivedOn`; explicit completeGoal/reopenGoal operations maintain completedOn, and `getAchievements` uses it (FR-82).
 4. **Export and delete in the first release.** FR-77 and FR-81 are Could in the RAD but NFR-L1 (Must) depends on them, so both are part of the first release. State this once in Section 6.
 5. **Submission contents.** Internal working notes have been removed from the repository. Keep the SDD sections, diagrams, template, DOCX/PDF outputs and build tools (`build/`, `SDD_SPTM.build.json`).
 6. **Final build and submission:** Abdullah, from the state of `main` on 20 Dec; all section updates must be pushed by **19 Dec, 23:59**.
@@ -30,7 +30,7 @@ Sections 1, 3.1 and 3.2 are final; the rest of the document builds on their name
 | Akif | Decisions 1–2 in 1.2, 3.2 and Figures 3.2-3, 3.2-4 – **done (18 Dec)** |
 | Yusuf | `sdd_data_schema_support`: SyncRecord `appointmentId` nullable, `pendingOperation`, Appointment–SyncRecord `0..1 – 0..1`; `sdd_data_schema`: `Goal.completedOn`; 3.4 item 11 and the Goal description; 3.3: "every 15 minutes" → "every 5 minutes" – **done (18 Dec)** |
 | Yunus | 3.6/3.7: 5-minute polling, refresh-triggered synchronization, latency budget and pending DELETE retry — **done; verified in commit 95e5345**. |
-| Abdullah | Sections 4, 5 and 6 updated for decisions 1–4 — **done (18 Dec)**. Integrated against Yusuf's b4b9756 and Yunus's 95e5345; Section 4 uses the Section 3.6 order: send committed pending operations, then fetch remote changes. Current DOCX/PDF checks and repository clean-up are complete. Final team sign-off and the scheduled final build/submission remain. |
+| Abdullah | Sections 4, 5 and 6 updated for decisions 1–4 — **done (18 Dec)**. Integrated against Yusuf's b4b9756 and Yunus's 95e5345; The consistency review aligns day-rollover eligibility, revision-checked calendar writes, uncertain-create deletion, historical day semantics and explicit goal transitions across Sections 3.2, 3.4, 3.6 and 4–6 and their diagrams. Current DOCX/PDF checks and repository clean-up are complete. Final team sign-off and the scheduled final build/submission remain. |
 
 ## Writing your section
 

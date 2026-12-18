@@ -1,5 +1,6 @@
 @startuml sdd_class_calendar
 !include style.iuml
+!pragma layout smetana
 hide empty members
 skinparam nodesep 40
 skinparam ranksep 45
@@ -33,8 +34,10 @@ package "CalendarIntegration" <<subsystem>> {
   }
   interface CalendarProvider {
     +listChanges(acc : CalendarAccount, since : DateTime) : ExternalChange[*]
-    +pushEvent(acc : CalendarAccount, a : Appointment) : String
-    +deleteEvent(acc : CalendarAccount, eventId : String)
+    +readEvent(acc : CalendarAccount, eventId : String) : ExternalChange
+    +createEvent(acc : CalendarAccount, eventId : String, data : EventData) : ExternalChange
+    +updateEvent(acc : CalendarAccount, eventId : String, data : EventData, revision : String) : ExternalChange
+    +deleteEvent(acc : CalendarAccount, eventId : String, revision : String)
   }
   class GoogleCalendarAdapter
   class OutlookCalendarAdapter
@@ -45,6 +48,10 @@ package "CalendarIntegration" <<subsystem>> {
     status
     retryCount
     pendingOperation : SyncOperation
+    pendingModifiedAt
+    externalRevision
+    createAttempted : Boolean
+    createPayloadEnc
   }
   enum SyncOperation {
     NONE
@@ -77,7 +84,10 @@ end note
 note top of SyncRecord
   the appointment link is cleared when the
   appointment is deleted; the record stays with
-  pendingOperation = DELETE until the external
-  delete succeeds (FR-54, FR-58)
+  pendingOperation = DELETE until resolved.
+  New outbound IDs are assigned before sending;
+  never-attempted creates can be cancelled locally.
+  See Sections 3.4 / 3.6 for uncertain creates
+  and version-checked conflict resolution.
 end note
 @enduml

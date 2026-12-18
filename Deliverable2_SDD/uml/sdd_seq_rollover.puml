@@ -1,12 +1,16 @@
 @startuml sdd_seq_rollover
 !include style.iuml
 skinparam sequenceMessageAlign left
-skinparam maxMessageSize 170
-skinparam ParticipantPadding 6
+skinparam maxMessageSize 300
+<style>
+participant {
+  Padding 6
+}
+</style>
 skinparam defaultFontSize 13
 hide footbox
 autonumber
-title Day rollover (UC-10) across Scheduler, DailyPlanning, TaskManagement and Storage
+title Day rollover (UC-10)
 
 box "Scheduler" #FBFCFE
 boundary "Clock\nGateway" as CG
@@ -44,22 +48,44 @@ loop for each missed day up to today, in date order
   opt no plan exists for day
     R -> D ** : create(day)
   end
-  R -> TS : findTasks(unfinished on day - 1)
+  R -> TS : findTasks(eligible previous-day tasks)
   activate TS
-  TS --> R : tasks
+  TS --> R : carry candidates
   deactivate TS
-  loop for each task not yet in current
+  R -> TS : findTasks(all due unarchived deferrals)
+  activate TS
+  TS --> R : due deferrals
+  deactivate TS
+  note over R, DB
+    Exclude completed / archived / future-deferred tasks.
+    Query due deferrals regardless of previous membership.
+    Lock, recheck and deduplicate the union by task ID.
+  end note
+  loop for each due deferral
+    R -> TS : updateTask(task, Not Started, deferredUntil = null)
+    activate TS
+    TS --> R : updated in shared transaction
+    deactivate TS
+  end
+  newpage Day rollover (UC-10): continue the same transaction
+  loop for each candidate not yet in current
     R -> E ** : create(task, class, rank, carriedOver = true)
     R -> D : add(entry)
     activate D
     D --> R : added
     deactivate D
   end
-  R -> Y : setRolledOver(true)
-  activate Y
-  Y --> R : done
-  deactivate Y
-  R -> DB : saveAndCommit(previous, current)
+  note over R, E
+    Carry prior priority when available; otherwise leave unclassified.
+    Preserve entries and priorities already set for the current day.
+  end note
+  opt previous plan exists
+    R -> Y : setRolledOver(true)
+    activate Y
+    Y --> R : done
+    deactivate Y
+  end
+  R -> DB : saveAndCommit(task changes, previous, current)
   activate DB
   break database error: repeated at the next tick
     DB --> R : failure (rolled back)

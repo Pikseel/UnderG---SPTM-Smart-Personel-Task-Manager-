@@ -22,14 +22,14 @@ Table 5-1. Domain and design terms in alphabetical order
 | Covey quadrant | One of four cells of Covey's Time Management Matrix: Q1 urgent and important, Q2 not urgent but important, Q3 urgent but not important, Q4 neither. |
 | Daily note | Free text the user writes about a date. |
 | Daily Task List | The ordered list of tasks planned for one date. |
-| DailyTaskEntry | The association between a DailyPlan and a Task. It stores that date's priority class, rank and carried-over flag; these values do not belong to the Task itself. |
-| Day rollover | The backend operation that creates entries for unfinished tasks on the next day. DayRolloverControl processes missed dates in order, using one transaction per day and duplicate protection. |
+| DailyTaskEntry | The association between a DailyPlan and a Task. It stores that date's priority class, rank and carried-over flag; these values do not belong to the Task itself. Past views read current task details; the entry is not an immutable task snapshot. |
+| Day rollover | The backend operation that carries eligible unfinished, unarchived tasks and separately queried due deferrals into the next day, reactivating due deferrals and preserving existing priorities. DayRolloverControl processes missed dates in order, using one transaction per day and duplicate protection. |
 | Design goal | An architectural objective DG-1–DG-8 derived from RAD requirements, such as reliability, consistency or low-cost deployment. |
 | Docker container | An isolated execution environment created from an image. The deployment runs the backend and PostgreSQL in separate containers with database data in a persistent volume. |
 | Estimated effort | The total work a task needs, expressed in hours to the user. It is not work per day; the database stores minutes. |
 | External calendar | A Google Calendar, Outlook calendar or device calendar connected to the system. |
 | Facade | The public entry class of an application subsystem, such as PlanningService. Other subsystems call the facade instead of its internal controls or entities. |
-| Goal | A long-term objective under a mission, such as running a half marathon. |
+| Goal | A long-term objective under a mission, such as running a half marathon. Explicit completion records completedOn; reopening an unarchived goal clears it. Derived progress is independent; archiving preserves the completion date. |
 | Habit | A repeated behaviour the user wants to build, such as swimming, or quit, such as consuming sugary drinks. |
 | Habit tracker | A monthly grid of habits as rows and days as columns. |
 | Idempotence | The property that repeating an operation has no additional effect. Rollover uses rolledOver and unique daily entries to achieve this property. |
@@ -57,7 +57,7 @@ Table 5-1. Domain and design terms in alphabetical order
 | Sub-mission | A focus area under the main mission, such as Health. |
 | Subsystem | A cohesive group of responsibilities and classes with a defined interface, identified as SS-1–SS-16 in Table 3.2-1. |
 | Suggestion | A system proposal the user must accept before it changes anything. |
-| Synchronization record | A SyncRecord holding a mirrored event's account, external identifier, last synchronization time, retryCount and pendingOperation (NONE, PUSH or DELETE). Its appointment link is optional so a pending DELETE survives local appointment removal until the external deletion succeeds. |
+| Synchronization record | A SyncRecord holding a stable external ID, acknowledged revision, local modification time, retry state and pending operation. An optional appointment link lets DELETE survive local removal. createAttempted and an encrypted initial payload distinguish never-sent creates from uncertain sends; Section 3.6 defines conditional writes and conflict resolution. |
 | Transaction | A group of database operations committed together or rolled back together, preventing partially saved changes. External API calls are performed outside database transactions. |
 | Vision Board | The screen showing vision, mission, values, roles and goals together. |
 | Weekly compass | Covey's weekly plan: for each role, the key tasks of the week. |

@@ -1,5 +1,6 @@
 @startuml sdd_data_schema_support
 !include style.iuml
+!pragma layout smetana
 hide methods
 hide circle
 skinparam nodesep 40
@@ -44,11 +45,15 @@ class SyncRecord <<table>> {
   FK ownerId : uuid
   FK calendarAccountId : uuid
   FK appointmentId : uuid [0..1] {unique}
-  externalEventId : text [0..1]
+  externalEventId : text
   lastSyncedAt : timestamptz [0..1]
   status : SyncStatus
   pendingOperation : SyncOperation
   retryCount : int
+  pendingModifiedAt : timestamptz [0..1]
+  externalRevision : text [0..1]
+  createAttempted : boolean
+  createPayloadEnc : bytea [0..1]
   --
   unique (calendarAccountId, externalEventId)
 }
@@ -136,7 +141,9 @@ end note
 note bottom of SyncRecord
   On a local delete the record is set to
   pendingOperation = DELETE and unlinked in the
-  same transaction; it is removed only after the
-  external delete succeeds (FR-54, FR-58).
+  same transaction. Never-attempted creates cancel
+  locally; uncertain creates retain their identity
+  and encrypted initial payload until resolved.
+  Conditional writes prevent lost remote edits.
 end note
 @enduml
