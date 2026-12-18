@@ -43,10 +43,11 @@ class SyncRecord <<table>> {
   PK id : uuid
   FK ownerId : uuid
   FK calendarAccountId : uuid
-  FK appointmentId : uuid {unique}
-  externalEventId : text
-  lastSyncedAt : timestamptz
+  FK appointmentId : uuid [0..1] {unique}
+  externalEventId : text [0..1]
+  lastSyncedAt : timestamptz [0..1]
   status : SyncStatus
+  pendingOperation : SyncOperation
   retryCount : int
   --
   unique (calendarAccountId, externalEventId)
@@ -116,7 +117,7 @@ Appointment "1" -- "0..*" AppointmentNote
 Mission "0..1" -- "0..*" Appointment
 CalendarAccount "0..1" -- "0..*" Appointment
 CalendarAccount "1" -- "0..*" SyncRecord
-Appointment "1" -- "0..1" SyncRecord
+Appointment "0..1" -- "0..1" SyncRecord : appointmentId\n(ON DELETE SET NULL)
 Appointment "0..1" -- "0..*" Task : follow-up\n(Task.appointmentId)
 Habit "1" -- "0..*" HabitCheck
 WeeklyPlan "1" -- "0..*" KeyTask
@@ -131,5 +132,11 @@ note bottom of DeviceRegistration
   Every table has ownerId (FK to User.id,
   ON DELETE CASCADE); not drawn.
   Task, Mission and Role: see Figure 3.4-1.
+end note
+note bottom of SyncRecord
+  On a local delete the record is set to
+  pendingOperation = DELETE and unlinked in the
+  same transaction; it is removed only after the
+  external delete succeeds (FR-54, FR-58).
 end note
 @enduml

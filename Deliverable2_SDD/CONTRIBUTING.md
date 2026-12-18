@@ -28,7 +28,7 @@ Sections 1, 3.1 and 3.2 are final; the rest of the document builds on their name
 | Owner | Update |
 |---|---|
 | Akif | Decisions 1–2 in 1.2, 3.2 and Figures 3.2-3, 3.2-4 – **done (18 Dec)** |
-| Yusuf | `sdd_data_schema_support`: SyncRecord `appointmentId` nullable, `pendingOperation`, Appointment–SyncRecord `0..1 – 0..1`; `sdd_data_schema`: `Goal.completedOn`; 3.4 item 11 and the Goal description; 3.3: "every 15 minutes" → "every 5 minutes" |
+| Yusuf | `sdd_data_schema_support`: SyncRecord `appointmentId` nullable, `pendingOperation`, Appointment–SyncRecord `0..1 – 0..1`; `sdd_data_schema`: `Goal.completedOn`; 3.4 item 11 and the Goal description; 3.3: "every 15 minutes" → "every 5 minutes" – **done (18 Dec)** |
 | Yunus | 3.6 table: "Every 5 minutes and on calendar refresh (NFR-P4)" plus the worst-case sentence; 3.6/3.7: pending DELETE is sent after commit and retried at the next poll (FR-58) |
 | Abdullah | Sections 4, 5 and 6 updated for decisions 1–4 — **done (18 Dec)**. Repository clean-up (decision 5), final integration check and final build remain for submission after the other owners' updates. |
 
