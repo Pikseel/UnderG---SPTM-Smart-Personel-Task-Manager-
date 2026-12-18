@@ -1,6 +1,6 @@
 <!--
 OWNER: Abdullah Sağlam
-STATUS: complete; RAD terminology and alphabetical order reviewed (16 Dec); team sign-off pending
+STATUS: complete; final design decisions applied (18 Dec); team sign-off pending
 -->
 
 # Glossary of Terms
@@ -46,7 +46,7 @@ Table 5-1. Domain and design terms in alphabetical order
 | Optimistic locking | Rejecting a change if the supplied updatedAt version differs from the stored version, so an older client copy cannot overwrite a newer change silently. |
 | ORM | Object-Relational Mapping: the mechanism translating application data operations into relational database queries. Prisma is encapsulated by Storage repositories. |
 | Owner | The sole human user allowed by the single-user deployment. AuthGuard validates the session, and repositories filter by the Owner's identifier. |
-| Polling | Periodically requesting changes from another service. CalendarSyncControl polls external calendars every 15 minutes and on a calendar refresh. |
+| Polling | Periodically requesting changes from another service. CalendarSyncControl polls external calendars every 5 minutes and when the user refreshes the calendar; the same pass retries pending external changes and deletions. |
 | Push notification | A message delivered through a notification service to a registered mobile device or browser, rather than requiring the planning screen to be open. Delivery depends on device permissions and availability. |
 | Rank | A task's number inside its daily priority class, such as A1 or A2. |
 | Repository | The Storage interface for reading and writing a group of entities. It hides database queries, owner filtering and protected-column encryption from application controls. |
@@ -57,7 +57,7 @@ Table 5-1. Domain and design terms in alphabetical order
 | Sub-mission | A focus area under the main mission, such as Health. |
 | Subsystem | A cohesive group of responsibilities and classes with a defined interface, identified as SS-1–SS-16 in Table 3.2-1. |
 | Suggestion | A system proposal the user must accept before it changes anything. |
-| Synchronization record | A SyncRecord holding a mirrored event's external identifier, last synchronization time and pending/retry state. |
+| Synchronization record | A SyncRecord holding a mirrored event's account, external identifier, last synchronization time, retryCount and pendingOperation (NONE, PUSH or DELETE). Its appointment link is optional so a pending DELETE survives local appointment removal until the external deletion succeeds. |
 | Transaction | A group of database operations committed together or rolled back together, preventing partially saved changes. External API calls are performed outside database transactions. |
 | Vision Board | The screen showing vision, mission, values, roles and goals together. |
 | Weekly compass | Covey's weekly plan: for each role, the key tasks of the week. |

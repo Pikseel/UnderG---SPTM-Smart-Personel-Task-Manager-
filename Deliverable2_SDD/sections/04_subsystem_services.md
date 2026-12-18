@@ -1,6 +1,6 @@
 <!--
 OWNER: Abdullah Sağlam
-STATUS: complete; assignment-level operation coverage checked (17 Dec); team sign-off pending
+STATUS: complete; final design decisions applied (18 Dec); final integration and team sign-off pending
 -->
 
 # Subsystem services
@@ -27,7 +27,7 @@ Table 4-1. MissionManagement services
 | saveRole(data : RoleData) : Role; deleteRole(role : Role) | **Extension.** Maintain life roles and validate dependent weekly-plan references. | VisionBoardView | FR-8 |
 | createGoal(data : GoalData) : Goal | Store title, description, target date, mission, optional role and optional parent goal. | VisionBoardView | FR-9, FR-10 |
 | getGoalProgress(goal : Goal) : Percent; getMissionProgress(mission : Mission) : Percent | The first operation is in Figure 3.2-2; the second is an **Extension** for mission progress. Compute percentages from current linked tasks rather than storing derived values. With no linked tasks, return 0%; reopening or relinking a task changes the next result. | VisionBoardView, ReportView | FR-13 |
-| archiveGoal(goal : Goal, confirmed : Boolean); getAchievements() : Goal[*] | **Extension.** Archive a completed goal and retrieve the achievement log with its completion date. Completion and archive dates are distinct; the missing completion-date field in Figure 3.4-1 requires storage-design reconciliation before this optional feature is implemented. | VisionBoardView, ReportView | FR-14, FR-82 |
+| archiveGoal(goal : Goal, confirmed : Boolean); getAchievements() : Goal[*] | **Extension.** Archive a completed goal by setting Goal.archivedOn while preserving its recorded Goal.completedOn. Retrieve archived goals with completedOn as their completion date; never substitute the later archive date. Goal.completedOn is a nullable date distinct from archivedOn. | VisionBoardView, ReportView | FR-14, FR-82 |
 
 **SS-6 TaskManagement — TaskService.**
 
@@ -73,7 +73,7 @@ Table 4-4. AppointmentManagement services
 |---|---|---|---|
 | createAppointment(data : AppointmentData) : Appointment | Store title, start/end, location and optional mission; an optional RecurrenceRule limits repetition to daily or selected weekdays and an end date. Notify AppointmentListener. | AppointmentForm, InboxView | FR-17, FR-47, FR-48 |
 | updateAppointment(a : Appointment, data : AppointmentData) | Validate and update the appointment and recurrence, then notify listeners in the transaction. | AppointmentForm | FR-47, FR-48, FR-54 |
-| deleteAppointment(a : Appointment) | Delete after UI confirmation, remove it from subsequent calendar queries and notify listeners to cancel reminders and propagate the deletion. | AppointmentForm, CalendarView | FR-83, FR-54 |
+| deleteAppointment(a : Appointment) | Delete after UI confirmation and cancel reminders. For a mirrored appointment, set SyncRecord.pendingOperation to DELETE and clear its appointmentId in the same transaction as the local deletion. Preserve the calendar account and external event identifier for delivery after commit and retries. | AppointmentForm, CalendarView | FR-83, FR-54, FR-58 |
 | getAppointments(from : Date, to : Date) : Appointment[*] | Read the selected day/week/month, expanding recurrence and including source-calendar labels and appointment notes. | CalendarView, DailyPlanView, RestApi day response | FR-36, FR-46, FR-49, FR-51, FR-56 |
 | applyExternalChange(change : ExternalChange) | Internal operation: create, update or delete the imported appointment and notify listeners without echoing the change back to its provider. | CalendarSyncControl | FR-52, FR-53, FR-55, FR-57 |
 | addAppointmentNote(a : Appointment, text : String) : AppointmentNote | **Extension.** Store a dated note with the appointment. | AppointmentForm | FR-49 |
@@ -88,7 +88,7 @@ Table 4-5. CalendarIntegration services
 |---|---|---|---|
 | connectAccount(provider : ProviderType, authCode : String) : CalendarAccount | Exchange an authorization code, store protected credentials and import initial events through AppointmentService. Google is required; other providers are conditional. | SettingsView | FR-52, FR-53, NFR-IF1, NFR-L2, NFR-L3 |
 | disconnectAccount(acc : CalendarAccount) | Revoke authorization and stop synchronization for the account without implicitly deleting the user's appointments. | SettingsView | NFR-L3 |
-| pollChanges() | Run one synchronization pass: fetch changes, apply imports, retry pending outbound changes after commit, update sync state and resolve optional conflicts by latest modification time. A simultaneous refresh joins the current pass. | ClockGateway every 15 minutes, CalendarView refresh | FR-54, FR-55, FR-57, FR-58, NFR-P4 |
+| pollChanges() | Run one synchronization pass: fetch and apply remote changes, then send pending PUSH and DELETE operations after commit. A DELETE uses the retained SyncRecord account and external event identifier even when its appointmentId is null. On failure retain the operation, increment retryCount and retry at the next poll; remove a DELETE record only after successful external deletion. Resolve optional conflicts by latest modification time. A simultaneous refresh joins the current pass. | ClockGateway every 5 minutes, CalendarView refresh | FR-54, FR-55, FR-57, FR-58, NFR-P4 |
 | getAccounts() : CalendarAccount[*] | **Extension.** Return a public account projection with names, provider and synchronization state, excluding access/refresh tokens. The entity-shaped return types in connectAccount and getAccounts never authorize serializing the stored credential fields. | SettingsView, CalendarView | FR-52, FR-53, FR-56, NFR-L2 |
 
 The current deployment targets Android and Google Calendar. Outlook and device-calendar adapters are optional (FR-53); Android Calendar Provider and Apple EventKit are the conditional interfaces of NFR-IF2, not implemented components promised by this SDD. ProviderType selects an implementation; it is distinct from the CalendarProvider interface name.
@@ -160,7 +160,7 @@ Table 4-11. Scheduler services
 |---|---|---|---|
 | start() | Apply missed rollovers in order, then start the timer; do not expose this operation as an endpoint. | Backend start-up | FR-37, NFR-R2 |
 | stop() | Stop new ticks and allow in-flight work to finish within the shutdown grace period. | Backend shutdown | NFR-R1; Section 3.7 |
-| tick(now : DateTime) | ClockGateway operation from Figure 3.2-4: check the owner's date for rollover, dispatch reminders every minute and poll calendars every 15 minutes. Skip overlap with a previous tick. | Internal timer | FR-37, FR-55, FR-63, FR-66, FR-72, FR-73, FR-80, NFR-P4 |
+| tick(now : DateTime) | ClockGateway operation from Figure 3.2-4: check the owner's date for rollover, dispatch reminders every minute and poll calendars every 5 minutes. Calendar refresh also triggers polling. Skip overlap with a previous tick. | Internal timer | FR-37, FR-55, FR-63, FR-66, FR-72, FR-73, FR-80, NFR-P4 |
 
 **Listener and provider contracts.**
 
@@ -169,10 +169,10 @@ Table 4-12. Interfaces between subsystems and external adapters
 | Service (operation signature) | Description | Used by | Requirements |
 |---|---|---|---|
 | TaskListener.taskChanged(task : Task) | TaskControl invokes registered listeners within the change transaction; ReminderControl uses current task state to update or cancel reminders. No dependency on Notification is added to TaskManagement. | TaskControl; implemented by ReminderControl | FR-23, FR-29, FR-30, FR-73 |
-| AppointmentListener.appointmentChanged(a : Appointment, kind : ChangeKind) | Report create/update/delete within the transaction; CalendarSyncControl marks outbound work pending and ReminderControl updates reminders. Imported changes suppress the calendar echo, not reminder maintenance. | AppointmentControl; implemented by CalendarSyncControl and ReminderControl | FR-54, FR-55, FR-58, FR-80, FR-83 |
+| AppointmentListener.appointmentChanged(a : Appointment, kind : ChangeKind) | Report create/update/delete within the transaction. CalendarSyncControl records PUSH for a local create/update; for a local delete it records DELETE and clears the appointment link before the row is removed. ReminderControl updates reminders. Imported changes suppress the calendar echo, not reminder maintenance. | AppointmentControl; implemented by CalendarSyncControl and ReminderControl | FR-54, FR-55, FR-58, FR-80, FR-83 |
 | CalendarProvider.listChanges(acc : CalendarAccount, since : DateTime) : ExternalChange[*] | Fetch incremental remote changes; the adapter manages the provider's sync token as described in Section 3.4. | CalendarSyncControl | FR-52, FR-53, FR-55, NFR-S1, NFR-IF1 |
-| CalendarProvider.pushEvent(acc : CalendarAccount, a : Appointment) : String | Create/update an external event after commit, returning its provider identifier. | CalendarSyncControl | FR-54, FR-57, FR-58, NFR-S1 |
-| CalendarProvider.deleteEvent(acc : CalendarAccount, eventId : String) | Delete the mirrored event after commit. The pending deletion must survive local Appointment removal and restart, including the account and external event identifier. Figure 3.4-2's required appointmentId and absent operation kind leave the concrete deletion-record representation open for storage-design reconciliation. | CalendarSyncControl | FR-54, FR-58, FR-83, NFR-S1 |
+| CalendarProvider.pushEvent(acc : CalendarAccount, a : Appointment) : String | Send a pending PUSH after commit and return the provider identifier. On success update synchronization state and set pendingOperation to NONE; on failure retain PUSH for a later poll. | CalendarSyncControl | FR-54, FR-57, FR-58, NFR-S1 |
+| CalendarProvider.deleteEvent(acc : CalendarAccount, eventId : String) | Send a pending DELETE after commit using the retained account and event identifier. SyncRecord has a nullable appointmentId and pendingOperation of type SyncOperation (NONE, PUSH, DELETE), so deletion survives local row removal and restart. Keep the record on failure and retry at the next poll; remove it after the external deletion succeeds. | CalendarSyncControl | FR-54, FR-58, FR-83, NFR-S1 |
 | NotificationChannel.send(device : DeviceRegistration, message : String) | Deliver through FcmChannel or WebPushChannel; report invalid destinations or transient failure to ReminderControl. | ReminderControl | FR-63, FR-66, FR-72, FR-73, FR-80, NFR-IF4 |
 
 **Interface and storage responsibilities.** SS-1 WebClient and SS-2 MobileClient implement screen layout, the mission wizard's questions, confirmation dialogs, the FR-44 warning and chart rendering. SS-3 ClientCore provides ApiClient for all calls and LocalCache for optional mobile caching/queueing. SS-4 RestApi documents the HTTPS operations and composes the day response from PlanningService and AppointmentService, so the Daily Task List opens with one request (NFR-P1). These responsibilities realize FR-11, FR-12, FR-26, FR-36, FR-44, FR-46, FR-51, FR-60, FR-69, FR-74 and FR-76 together with the facade operations above. SS-16 Storage supplies the existing repositories, transactions, encryption and owner filtering; it offers no direct client endpoint. The weekly backup job is host infrastructure, not a SchedulerService operation. Section 6 gives the complete requirement-to-design mapping; performance, accessibility and process requirements still require implementation-time verification.

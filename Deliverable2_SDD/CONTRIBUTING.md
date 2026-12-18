@@ -9,7 +9,7 @@ Everyone edits **only their own files** in `sections/` (the owner is written at 
 | Mehmet Akif Çavuş | 1 Introduction, 3.1 Overview, 3.2 Subsystem decomposition (`01_introduction.md`, `03_1_overview.md`, `03_2_subsystem_decomposition.md`) and diagrams `sdd_overview`, `sdd_subsystems`, `sdd_class_*` | **Complete** (13 Dec) |
 | Yusuf Eren Nalbant | 3.3 Hardware/software mapping, 3.4 Persistent data management (`03_3_*.md`, `03_4_*.md`) and diagrams `sdd_deployment`, `sdd_data_schema`, `sdd_data_schema_support` | **Complete** (16 Dec) |
 | Yunus Emre Manav | 3.5 Access control and security, 3.6 Global software control, 3.7 Boundary conditions (`03_5_*.md`, `03_6_*.md`, `03_7_*.md`) | **Complete** (16 Dec) |
-| Abdullah Sağlam | 2 Current software architecture, 4 Subsystem services, 5 Glossary, 6 Traceability (`02_*.md`, `04_*.md`, `05_*.md`, `06_*.md`) | **Complete; technical review complete** (16 Dec); team sign-off pending; due 18 Dec |
+| Abdullah Sağlam | 2 Current software architecture, 4 Subsystem services, 5 Glossary, 6 Traceability (`02_*.md`, `04_*.md`, `05_*.md`, `06_*.md`) | **Complete; final decisions applied** (18 Dec); final integration and team sign-off pending |
 | Abdullah Sağlam | Final build, consistency check and submission (final push to GitHub) | 20 Dec, 18:00 |
 
 Sections 1, 3.1 and 3.2 are final; the rest of the document builds on their names and IDs.
@@ -30,7 +30,7 @@ Sections 1, 3.1 and 3.2 are final; the rest of the document builds on their name
 | Akif | Decisions 1–2 in 1.2, 3.2 and Figures 3.2-3, 3.2-4 – **done (18 Dec)** |
 | Yusuf | `sdd_data_schema_support`: SyncRecord `appointmentId` nullable, `pendingOperation`, Appointment–SyncRecord `0..1 – 0..1`; `sdd_data_schema`: `Goal.completedOn`; 3.4 item 11 and the Goal description; 3.3: "every 15 minutes" → "every 5 minutes" |
 | Yunus | 3.6 table: "Every 5 minutes and on calendar refresh (NFR-P4)" plus the worst-case sentence; 3.6/3.7: pending DELETE is sent after commit and retried at the next poll (FR-58) |
-| Abdullah | 4: `tick()` 15 → 5 min, `pollChanges()` also retries pending deletes, `getAchievements` uses `completedOn`; 5: Polling 15 → 5 min; 6: NFR-P4 row "5-minute polling", FR-54 row → `SyncRecord.pendingOperation`, one note on FR-77/FR-81 vs NFR-L1; then decision 5 and the final build |
+| Abdullah | Sections 4, 5 and 6 updated for decisions 1–4 — **done (18 Dec)**. Repository clean-up (decision 5), final integration check and final build remain for submission after the other owners' updates. |
 
 ## Writing your section
 

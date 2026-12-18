@@ -1,6 +1,6 @@
 <!--
 OWNER: Abdullah Sağlam (consolidates; every owner sends their rows)
-STATUS: complete; checked against supplied assignment and template (17 Dec); cross-section findings recorded; team sign-off pending
+STATUS: complete; final design decisions applied (18 Dec); final integration and team sign-off pending
 -->
 
 # Traceability
@@ -29,7 +29,7 @@ Table 6-1. Functional requirements to subsystems and classes, grouped by RAD mod
 | FR-12 | A | SS-1, SS-2, SS-5, SS-6, SS-7 | TaskForm, TaskListView, DailyPlanView, MissionService, Mission | 3.2, 4 |
 | FR-13 | A | SS-5, SS-6, SS-13 | MissionService, MissionControl, TaskService, Goal, Mission, ReportControl | 3.2, 3.4, 4 |
 | FR-14 | A | SS-5 | MissionService, MissionControl, Goal | 3.2, 4 |
-| FR-82 | A | SS-5, SS-16 | MissionService, Goal, MissionRepository; completion-date persistence needs schema reconciliation | 3.2, 3.4, 4 |
+| FR-82 | A | SS-5, SS-16 | MissionService, Goal.completedOn, Goal.archivedOn, MissionRepository | 3.2, 3.4, 4 |
 | FR-15 | B | SS-1, SS-2, SS-6 | CaptureView, TaskService, InboxControl, InboxItem | 3.2, 4 |
 | FR-16 | B | SS-2, SS-6 | CaptureView, SpeechGateway, TaskService, InboxItem | 3.2, 4 |
 | FR-17 | B | SS-4, SS-6, SS-7, SS-8, SS-16 | Route handlers, TaskService, InboxControl, InboxItem, PlanningService, AppointmentService, repositories | 3.2, 3.4, 4 |
@@ -72,11 +72,11 @@ Table 6-1. Functional requirements to subsystems and classes, grouped by RAD mod
 | FR-51 | D | SS-1, SS-2, SS-8 | CalendarView, AppointmentService, Appointment | 3.2, 4 |
 | FR-52 | D | SS-9, SS-8 | CalendarService, CalendarSyncControl, CalendarProvider, GoogleCalendarAdapter, CalendarAccount, AppointmentService | 3.2, 3.3, 3.5, 4 |
 | FR-53 | D | SS-9, SS-8 | CalendarService, CalendarProvider, OutlookCalendarAdapter, AppointmentService; conditional device adapter behind CalendarProvider | 3.2, 3.3, 4 |
-| FR-54 | D | SS-8, SS-9, SS-16 | AppointmentListener, CalendarSyncControl, CalendarProvider, SyncRecord; durable outbound deletion representation remains open | 3.2, 3.4, 3.6, 4 |
+| FR-54 | D | SS-8, SS-9, SS-16 | AppointmentListener, CalendarSyncControl, CalendarProvider, SyncRecord.pendingOperation and nullable appointmentId | 3.2, 3.4, 3.6, 4 |
 | FR-55 | D | SS-15, SS-9, SS-8 | ClockGateway, CalendarService, CalendarSyncControl, CalendarProvider, AppointmentService | 3.2, 3.6, 4 |
 | FR-56 | D | SS-8, SS-9 | AppointmentService, Appointment, CalendarAccount, CalendarView | 3.2, 4 |
 | FR-57 | D | SS-9, SS-8 | CalendarSyncControl, CalendarProvider, SyncRecord, AppointmentListener, AppointmentService | 3.6, 3.7, 4 |
-| FR-58 | D | SS-9, SS-8, SS-16 | CalendarSyncControl, CalendarProvider, SyncRecord, AppointmentListener, CalendarAccountRepository | 3.4, 3.6, 3.7, 4 |
+| FR-58 | D | SS-9, SS-8, SS-16 | CalendarSyncControl, CalendarProvider, SyncRecord.pendingOperation, SyncRecord.retryCount, AppointmentListener, CalendarAccountRepository | 3.4, 3.6, 3.7, 4 |
 | FR-59 | E | SS-10 | HabitService, HabitControl, Habit | 3.2, 4 |
 | FR-60 | E | SS-1, SS-2, SS-10 | HabitTrackerView, HabitService, HabitControl, Habit, HabitCheck | 3.2, 4 |
 | FR-61 | E | SS-10 | HabitService, HabitControl, HabitCheck | 3.2, 4 |
@@ -120,7 +120,7 @@ Table 6-2. Non-functional requirements to design goals, subsystems, classes and 
 | NFR-P1 | DG-4 | SS-3 ClientCore, SS-4 RestApi, SS-7 DailyPlanning, SS-8 AppointmentManagement, SS-16 Storage; ApiClient, LocalCache, PlanningService, AppointmentService, repositories | 3.3, 3.4, 4: one composed day response and indexes; benchmark 200 entries within 3 seconds on a representative phone. |
 | NFR-P2 | DG-4 | SS-2 MobileClient, SS-6 TaskManagement; SpeechGateway, CaptureView, TaskService | 4: optional device speech capture; measure recognized-text display within 5 seconds after speech ends if included. |
 | NFR-P3 | DG-2 | SS-3 ClientCore, SS-4 RestApi, SS-16 Storage; ApiClient, route handlers, repositories | 3.3, 3.6, 4: server source of truth; verify another client's refresh sees committed changes. |
-| NFR-P4 | DG-4 | SS-15 Scheduler, SS-9 CalendarIntegration, SS-8 AppointmentManagement; ClockGateway, CalendarService, CalendarSyncControl, AppointmentService | 3.3, 3.6, 4: 15-minute polling and refresh-triggered poll. The interval alone does not establish a 15-minute end-to-end bound: provider and processing time must also fit. Verify the latency budget and outage behaviour. |
+| NFR-P4 | DG-4 | SS-15 Scheduler, SS-9 CalendarIntegration, SS-8 AppointmentManagement; ClockGateway, CalendarService, CalendarSyncControl, AppointmentService | 3.3, 3.6, 4: 5-minute polling and refresh-triggered polling. The healthy-provider design budget is at most 5 minutes of poll wait plus 1 minute of Scheduler tick delay and a few seconds of API/processing, within the 15-minute target. Verify actual end-to-end latency and outage behaviour during implementation. |
 | NFR-S1 | DG-5 | SS-9 CalendarIntegration; CalendarProvider, GoogleCalendarAdapter, OutlookCalendarAdapter | 3.2, 4: provider-independent planning and common adapter contract; check a provider can be added without modifying planning modules. |
 | NFR-S2 | DG-7 | SS-7 DailyPlanning, SS-16 Storage; DayRolloverControl, PrioritizationControl, repository interfaces; team repository | 3.2, 3.4, 4: injectable repositories support automated core tests. Implementation must add and run rollover/ordering tests; this design does not supply application tests. |
 | NFR-S3 | DG-7 | SS-7 DailyPlanning, SS-9 CalendarIntegration as representative affected subsystems; PlanningService, DayRolloverControl, CalendarSyncControl; PlantUML sources | 3.2, 3.3, 3.4, 3.6, 3.7: applies to all UML sources in Deliverable1_RAD/uml and Deliverable2_SDD/uml; version text sources beside rendered diagrams and review changes with code. |
@@ -141,7 +141,7 @@ Table 6-2. Non-functional requirements to design goals, subsystems, classes and 
 | NFR-L4 | DG-8 | SS-1 WebClient, SS-2 MobileClient, SS-4 RestApi, SS-16 Storage as representative dependency users; DailyPlanView, AuthGuard, TaskRepository; component inventory | 3.3, Table 3.3-2: review licences and provider terms for dependencies across all subsystems and the versions actually shipped. This is a dependency/release check rather than a domain operation. |
 | NFR-L5 | DG-6 | SS-16 Storage; MissionRepository and note-owning repositories | 3.4, 3.5: encrypt mission statements, versions and notes with AES-256-GCM, keeping the key outside the database. |
 
-FR-77 and FR-81 retain their Could labels in the RAD, but the Must privacy requirement NFR-L1 explicitly depends on export and deletion. Section 4 therefore includes both operations as part of DG-6; the team must resolve their release priority in favour of satisfying that privacy requirement. Similarly, optional feature mappings identify supported design paths, not a promise that every Could requirement will ship. Timing and recovery targets require measurement after implementation; provider outages and the notification crash window remain the documented limits of Sections 3.6 and 3.7.
+FR-77 and FR-81 retain their Could labels in the RAD baseline, but both are included in the first release by the team's 18 December decision because NFR-L1 (Must) depends on export and deletion. Their Section 4 contracts therefore form part of DG-6. Other optional feature mappings identify supported design paths, not a promise that every Could requirement will ship. Timing and recovery targets require measurement after implementation; provider outages and the notification crash window remain the documented limits of Sections 3.6 and 3.7.
 
 **Design goals.**
 
@@ -152,7 +152,7 @@ Table 6-3. Design goals to architectural decisions
 | DG-1 Reliability of planning data | NFR-R1, NFR-R2, FR-37 | Sections 3.4, 3.6, 3.7 and 4; SS-7 DailyPlanning, SS-15 Scheduler, SS-16 Storage; commit-before-success, unique entries, date-ordered catch-up and transactional rollover. |
 | DG-2 Cross-device consistency | FR-76, NFR-P3 | Sections 2, 3.1, 3.3, 3.4, 3.6 and 4; SS-1 WebClient, SS-2 MobileClient, SS-3 ClientCore, SS-4 RestApi, SS-16 Storage; shared server data, refresh and stale-version rejection. |
 | DG-3 Low-effort use | NFR-U1, NFR-U3, NFR-U6 | Sections 2, 3.2 and 4; SS-1 WebClient, SS-2 MobileClient, SS-6 TaskManagement, SS-14 AccountSettings; quick capture, device-appropriate screens and optional features disabled initially. |
-| DG-4 Response time | NFR-P1, NFR-P4 | Sections 3.3, 3.4, 3.6 and 4; SS-3 ClientCore, SS-4 RestApi, SS-7 DailyPlanning, SS-8 AppointmentManagement, SS-9 CalendarIntegration, SS-15 Scheduler, SS-16 Storage; composed day response, cache, indexes and scheduled polling. |
+| DG-4 Response time | NFR-P1, NFR-P4 | Sections 3.3, 3.4, 3.6 and 4; SS-3 ClientCore, SS-4 RestApi, SS-7 DailyPlanning, SS-8 AppointmentManagement, SS-9 CalendarIntegration, SS-15 Scheduler, SS-16 Storage; composed day response, cache, indexes and 5-minute polling with refresh-triggered synchronization. |
 | DG-5 Modifiability of external integrations | NFR-S1, FR-53 | Sections 3.2, 3.3 and 4; SS-9 CalendarIntegration, SS-12 Notification; CalendarProvider and NotificationChannel adapters isolate external APIs. |
 | DG-6 Security and privacy | NFR-L1, NFR-L2, NFR-L3, NFR-L5, FR-77, FR-81 | Sections 3.3–3.5 and 4; SS-3 ClientCore, SS-4 RestApi, SS-9 CalendarIntegration, SS-14 AccountSettings, SS-16 Storage; authentication, HTTPS, owner filtering, encrypted columns, scoped consent, export and deletion. |
 | DG-7 Testability of the core logic | NFR-S2 | Sections 3.2, 3.4 and 4; SS-6 TaskManagement, SS-7 DailyPlanning, SS-16 Storage; separated controls, facade contracts and replaceable repositories. Unit tests are implementation deliverables. |
@@ -181,6 +181,6 @@ Table 6-4. Requirement coverage of all subsystems in Table 3.2-1
 | SS-15 Scheduler | FR-37, FR-55, FR-63, FR-66, FR-72, FR-73, FR-80; NFR-R2, NFR-P4 |
 | SS-16 Storage | FR-5, FR-17, FR-37, FR-76, FR-77, FR-81; NFR-R1, NFR-R3, NFR-L5 |
 
-**Consolidation and review.** Tables 6-1–6-3 incorporate the supplied traceability rows for Yunus's Sections 3.5–3.7, including their Scheduler, notification, privacy, recovery and offline mappings. Rows for the remaining sections were derived from the checked-in RAD and SDD rather than represented as separate owner approvals. Every FR appears once in Table 6-1, every NFR once in Table 6-2, every DG once in Table 6-3 and every SS once in Table 6-4. Section 4 provides a service mapping for all 52 Must functional requirements; mapping completeness does not imply that all implementation details or cross-section issues are resolved.
+**Consolidation and review.** Tables 6-1–6-3 incorporate the supplied traceability rows for Yunus's Sections 3.5–3.7 and the team's final design decisions of 18 December. Every FR appears once in Table 6-1, every NFR once in Table 6-2, every DG once in Table 6-3 and every SS once in Table 6-4. Section 4 provides a service mapping for all 52 Must functional requirements.
 
-The technical review corrected missing role/goal and task-note reads, completion-path consistency, Inbox conversion concurrency and protection of an existing daily note, archived/deferred task handling and credential projection. Two storage-design issues remain explicit: FR-82 needs a completion date distinct from Goal.archivedOn, and FR-54/FR-58 need a durable deletion representation that survives removal of the local Appointment. The 15-minute NFR-P4 target also needs an end-to-end latency budget. The detailed findings and verification results are recorded in review/abdullah_review.md outside the assembled sections. Team sign-off of the reviewed text remains a separate submission step (NFR-I3).
+The agreed design uses 5-minute calendar polling, a persistent pending DELETE with a nullable appointment link, and Goal.completedOn separate from Goal.archivedOn. The service and traceability contracts above reflect these decisions. Final integration checks that the data schema and control-flow sections use the same contracts. Design coverage does not establish runtime test results; implementation acceptance and team sign-off remain separate checks (NFR-I3).
