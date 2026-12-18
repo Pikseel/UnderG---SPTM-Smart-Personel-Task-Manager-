@@ -99,7 +99,7 @@ WeeklyReviewControl ..> InsightService : suggestNextWeek()
 note bottom of ClockGateway
   every minute: PlanningService.rollover() on date change,
   NotificationService.dispatchDue(),
-  CalendarService.pollChanges() every 15 min (NFR-P4)
+  CalendarService.pollChanges() every 5 min (NFR-P4)
 end note
 WeeklyPlan -[hidden]down- HabitService
 Settings -[hidden]down- NotificationService

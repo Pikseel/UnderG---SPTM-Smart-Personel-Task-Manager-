@@ -32,7 +32,7 @@ Table 1.2-1. Design goals
 
 - *Functionality vs. delivery time.* The Could requirements (voice capture, Outlook and device calendars, reports, suggestions) are placed in separate subsystems or behind interfaces. They can be left out of the first release without changing the rest of the design.
 - *Online-first vs. offline use (DG-2 vs. NFR-R4).* The server is the source of truth, and a change is reported as saved only after the server stores it (NFR-R1). Offline work (NFR-R4, Could) is limited to a local queue on the mobile client that is sent when the connection returns.
-- *Response time vs. calendar API limits (DG-4 vs. NFR-L3).* External calendars are polled every 15 minutes instead of continuously, which meets NFR-P4 and stays within the request limits of the provider.
+- *Response time vs. calendar API limits (DG-4 vs. NFR-L3).* External calendars are polled every 5 minutes, and immediately when the user refreshes the calendar, instead of continuously. In the worst case a change waits 5 minutes for the next poll and up to 1 minute for the next Scheduler tick, plus a few seconds of API and processing time, so it appears well within the 15 minutes of NFR-P4. One poll every 5 minutes is 288 requests per account and day, which stays far below the request limits of the provider.
 - *Simplicity vs. multi-user support.* SPTM has a single user and no roles (OI-1). Every record is still stored with its owner's identifier, so that the data of different users cannot be mixed if more users are added later.
 
 ## Definitions, acronyms, and abbreviations

@@ -10,9 +10,27 @@ Everyone edits **only their own files** in `sections/` (the owner is written at 
 | Yusuf Eren Nalbant | 3.3 Hardware/software mapping, 3.4 Persistent data management (`03_3_*.md`, `03_4_*.md`) and diagrams `sdd_deployment`, `sdd_data_schema`, `sdd_data_schema_support` | **Complete** (16 Dec) |
 | Yunus Emre Manav | 3.5 Access control and security, 3.6 Global software control, 3.7 Boundary conditions (`03_5_*.md`, `03_6_*.md`, `03_7_*.md`) | **Complete** (16 Dec) |
 | Abdullah Sağlam | 2 Current software architecture, 4 Subsystem services, 5 Glossary, 6 Traceability (`02_*.md`, `04_*.md`, `05_*.md`, `06_*.md`) | **Complete; technical review complete** (16 Dec); team sign-off pending; due 18 Dec |
-| Team (to be agreed) | Final build, consistency check and submission | 19–20 Dec |
+| Abdullah Sağlam | Final build, consistency check and submission (final push to GitHub) | 20 Dec, 18:00 |
 
 Sections 1, 3.1 and 3.2 are final; the rest of the document builds on their names and IDs.
+
+## Decisions (18 Dec) – final, no further discussion needed
+
+1. **Calendar polling (closes OPEN-3).** External calendars are polled every 5 minutes and when the user refreshes the calendar. Worst case: 5 min poll wait + 1 min Scheduler tick + a few seconds API/processing, well within the 15 min of NFR-P4. Use "every 5 minutes" everywhere.
+2. **Pending external delete (closes OPEN-1).** `SyncRecord` gets `pendingOperation : SyncOperation` (NONE, PUSH, DELETE) and `retryCount`; its link to `Appointment` is `0..1`. On a local delete the record is set to DELETE and unlinked in the same transaction; the external delete is sent after the commit and retried at every poll until it succeeds; then the record is removed (FR-54, FR-58).
+3. **Goal completion date (closes OPEN-2).** `Goal` gets `completedOn : date [0..1]`, separate from `archivedOn`; `getAchievements` uses `completedOn` (FR-82).
+4. **Export and delete in the first release.** FR-77 and FR-81 are Could in the RAD but NFR-L1 (Must) depends on them, so both are part of the first release. State this once in Section 6.
+5. **Repository clean-up before submission.** The repository is the submission, so internal notes are removed: `SON_YAPILACAKLAR.md` and `review/`. The build tools (`build/`, `SDD_SPTM.build.json`) stay.
+6. **Final build and submission:** Abdullah, from the state of `main` on 20 Dec; all section updates must be pushed by **19 Dec, 23:59**.
+
+### Remaining updates per owner (due 19 Dec, 23:59)
+
+| Owner | Update |
+|---|---|
+| Akif | Decisions 1–2 in 1.2, 3.2 and Figures 3.2-3, 3.2-4 – **done (18 Dec)** |
+| Yusuf | `sdd_data_schema_support`: SyncRecord `appointmentId` nullable, `pendingOperation`, Appointment–SyncRecord `0..1 – 0..1`; `sdd_data_schema`: `Goal.completedOn`; 3.4 item 11 and the Goal description; 3.3: "every 15 minutes" → "every 5 minutes" |
+| Yunus | 3.6 table: "Every 5 minutes and on calendar refresh (NFR-P4)" plus the worst-case sentence; 3.6/3.7: pending DELETE is sent after commit and retried at the next poll (FR-58) |
+| Abdullah | 4: `tick()` 15 → 5 min, `pollChanges()` also retries pending deletes, `getAchievements` uses `completedOn`; 5: Polling 15 → 5 min; 6: NFR-P4 row "5-minute polling", FR-54 row → `SyncRecord.pendingOperation`, one note on FR-77/FR-81 vs NFR-L1; then decision 5 and the final build |
 
 ## Writing your section
 

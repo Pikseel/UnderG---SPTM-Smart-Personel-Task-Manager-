@@ -43,6 +43,13 @@ package "CalendarIntegration" <<subsystem>> {
     externalEventId
     lastSyncedAt
     status
+    retryCount
+    pendingOperation : SyncOperation
+  }
+  enum SyncOperation {
+    NONE
+    PUSH
+    DELETE
   }
 }
 
@@ -59,12 +66,18 @@ CalendarProvider <|.. GoogleCalendarAdapter
 CalendarProvider <|.. OutlookCalendarAdapter
 CalendarSyncControl --> SyncRecord
 SyncRecord "0..*" --> "1" CalendarAccount
-SyncRecord "0..1" --> "1" Appointment
+SyncRecord "0..1" --> "0..1" Appointment
 CalendarSyncControl ..> AppointmentService : applyExternalChange()
 
 note bottom of OutlookCalendarAdapter
   optional (FR-53, Could);
   a new provider only needs a new
   adapter (NFR-S1)
+end note
+note top of SyncRecord
+  the appointment link is cleared when the
+  appointment is deleted; the record stays with
+  pendingOperation = DELETE until the external
+  delete succeeds (FR-54, FR-58)
 end note
 @enduml
