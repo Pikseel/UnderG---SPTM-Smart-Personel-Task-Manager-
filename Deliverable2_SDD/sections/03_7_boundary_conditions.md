@@ -1,6 +1,6 @@
 <!--
 OWNER: Yunus Emre Manav
-STATUS: complete (16 Dec)
+STATUS: complete (16 Dec); decision 2 of 18 Dec applied (19 Dec)
 -->
 
 ## Boundary conditions
@@ -30,7 +30,7 @@ Reminders that became due while the server was down are handled by the first tic
 2. Running requests and a running tick are completed. The grace period of the container is set to 30 seconds; after that, Docker ends the process and PostgreSQL rolls back open transactions.
 3. The database connections are closed and the process ends.
 
-Calendar changes that were not sent yet remain marked as PENDING and are sent after the next start.
+Calendar changes and deletes that were not sent yet stay stored in their SyncRecord with the pending operation PUSH or DELETE and are sent at the first poll after the next start (FR-58).
 
 **Shutdown of the clients.** A client can be closed at any time. Every change shown as saved is already stored on the server (NFR-R1) or, for offline work on the phone, shown as waiting in the offline queue. Only input that was not submitted can be lost; the web client warns the user before a page with unsaved input is closed.
 
@@ -47,7 +47,7 @@ Table 3.7-1. Error conditions and behaviour
 | Change based on an old version | Storage (`updatedAt` check) | Status 409; the client reloads the object and informs the user. |
 | Database not reachable during operation | Storage | The transaction is rolled back and the request is answered with status 503. The backend keeps running and reconnects; ticks are repeated every minute. |
 | Error during the rollover | DayRolloverControl | Rollback of the day concerned; days already processed stay valid. Repeated at the next tick (NFR-R2). |
-| External calendar unreachable or request limit reached | CalendarProvider adapter | The change is kept as PENDING, the user sees "will sync later", and it is retried at the next polls with an increasing delay (FR-58). |
+| External calendar unreachable or request limit reached | CalendarProvider adapter | The SyncRecord keeps its pending operation (PUSH or DELETE) and `retryCount` is increased; the user sees "will sync later". The operation is retried at every poll until it succeeds (FR-58). A local delete stays valid; only the external delete waits. |
 | Calendar access expired or revoked | CalendarProvider adapter | An expired access token is renewed with the refresh token. If the refresh token is revoked, polling of this account stops and the user is asked to connect it again; appointments are kept. |
 | Notification service fails | NotificationChannel | The reminder is tried again at the next ticks, for at most 30 minutes after its time; older reminders are marked as sent without being sent. A device token reported as invalid is deleted from DeviceRegistration. |
 | Encrypted value cannot be decrypted | Storage | The text is shown as unavailable and the error is logged; the damaged value is not overwritten. The other data stays usable. |

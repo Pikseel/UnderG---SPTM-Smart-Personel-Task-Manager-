@@ -1,6 +1,6 @@
 <!--
 OWNER: Yunus Emre Manav
-STATUS: complete (16 Dec)
+STATUS: complete (16 Dec); decisions 1–2 of 18 Dec applied (19 Dec)
 -->
 
 ## Global software control
@@ -19,10 +19,12 @@ Table 3.6-1. Initiation of requests
 | User | Refresh of the calendar view (NFR-P4) | CalendarService.pollChanges() |
 | Time (Scheduler) | The date has changed in the time zone of the owner (FR-37) | PlanningService.rollover(today) |
 | Time (Scheduler) | Every minute: morning planning, weekly review, task, appointment and habit reminders (FR-63, FR-66, FR-72, FR-73, FR-80) | NotificationService.dispatchDue(now) |
-| Time (Scheduler) | Every 15 minutes (NFR-P4) | CalendarService.pollChanges() |
+| Time (Scheduler) | Every 5 minutes (NFR-P4) | CalendarService.pollChanges() |
 | External calendar | A change found by polling; the calendar never calls SPTM (FR-55) | AppointmentService.applyExternalChange(change) |
 
-**Synchronization between subsystems.** Calls between subsystems are method calls in one process (Section 3.3). Listeners (TaskListener, AppointmentListener) are called within the transaction of the request, so a reminder is stored or changed together with its task or appointment. External services are never called inside a transaction. When an appointment changes, CalendarSyncControl only marks it as PENDING in the transaction and sends it to the calendar after the commit. A slow or unreachable calendar therefore neither delays nor undoes the user's change (FR-58).
+External calendars are polled every 5 minutes and immediately when the user refreshes the calendar view. In the worst case a change made in the external calendar right after a poll waits 5 minutes for the next poll and up to 1 minute for the next Scheduler tick, plus a few seconds of API and processing time. It is therefore visible in SPTM after about 6 minutes, well within the 15 minutes of NFR-P4. This budget holds while the provider is reachable; during an outage the retry behaviour of Table 3.7-1 applies. The actual end-to-end delay is to be measured during implementation.
+
+**Synchronization between subsystems.** Calls between subsystems are method calls in one process (Section 3.3). Listeners (TaskListener, AppointmentListener) are called within the transaction of the request, so a reminder is stored or changed together with its task or appointment. External services are never called inside a transaction. When an appointment changes, CalendarSyncControl only sets the pending operation of its SyncRecord to PUSH in the transaction and sends the change to the calendar after the commit. When an appointment is deleted, the pending operation is set to DELETE and the link to the appointment is cleared in the same transaction as the local delete, so the external event identifier survives the deleted row (FR-54). The external delete is sent after the commit. Every poll first sends the pending operations of the account and then fetches the external changes, so a failed push or delete is retried at the next poll until it succeeds; a SyncRecord with DELETE is removed only after the provider has confirmed the delete. A slow or unreachable calendar therefore neither delays nor undoes the user's change (FR-58).
 
 **Example: day rollover.** Figure 3.6-1 shows the most critical flow, which crosses the subsystems Scheduler, DailyPlanning, TaskManagement and Storage. It starts without a client.
 
@@ -43,6 +45,7 @@ Table 3.6-2. Concurrency issues and solutions
 | A tick or a poll is still running when the next one is due. | ClockGateway skips a tick while the previous one is running. CalendarSyncControl allows one poll at a time; a refresh by the user during a poll waits for its result. |
 | A calendar change arrives while the user edits the same appointment. | Applying the external change renews `updatedAt`, so saving the open form is answered with status 409. The user sees the new version and can apply the change again. |
 | An appointment was changed in SPTM and in the external calendar since the last synchronization. | CalendarSyncControl compares the two modification times, keeps the most recent change and informs the user about the replaced version (FR-57). |
+| The same external delete is sent twice, for example after a restart or because the answer of the provider was lost. | The SyncRecord with DELETE is removed only after a successful answer. If the provider answers that the event no longer exists, this is treated as success and the record is removed, so a repeated delete has no further effect. |
 | An imported change is sent back to the calendar it came from. | CalendarSyncControl ignores the AppointmentListener call for a change that it is applying itself. |
 | A reminder is sent twice after a restart. | ReminderControl sets `Reminder.sentAt` and commits before it sends the message, and selects only reminders without `sentAt`. If sending fails, `sentAt` is cleared and the reminder is tried again. |
 
