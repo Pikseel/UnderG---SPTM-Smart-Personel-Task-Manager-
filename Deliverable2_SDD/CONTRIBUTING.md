@@ -9,28 +9,28 @@ Everyone edits **only their own files** in `sections/` (the owner is written at 
 | Mehmet Akif Çavuş | 1 Introduction, 3.1 Overview, 3.2 Subsystem decomposition (`01_introduction.md`, `03_1_overview.md`, `03_2_subsystem_decomposition.md`) and diagrams `sdd_overview`, `sdd_subsystems`, `sdd_class_*` | **Complete** (13 Dec) |
 | Yusuf Eren Nalbant | 3.3 Hardware/software mapping, 3.4 Persistent data management (`03_3_*.md`, `03_4_*.md`) and diagrams `sdd_deployment`, `sdd_data_schema`, `sdd_data_schema_support` | **Complete** (16 Dec) |
 | Yunus Emre Manav | 3.5 Access control and security, 3.6 Global software control, 3.7 Boundary conditions (`03_5_*.md`, `03_6_*.md`, `03_7_*.md`) | **Complete** (16 Dec) |
-| Abdullah Sağlam | 2 Current software architecture, 4 Subsystem services, 5 Glossary, 6 Traceability (`02_*.md`, `04_*.md`, `05_*.md`, `06_*.md`) | **Complete; final decisions applied** (18 Dec); final integration and team sign-off pending |
+| Abdullah Sağlam | 2 Current software architecture, 4 Subsystem services, 5 Glossary, 6 Traceability (`02_*.md`, `04_*.md`, `05_*.md`, `06_*.md`) | **Complete; final decisions integrated and repository clean-up complete**; team sign-off pending |
 | Abdullah Sağlam | Final build, consistency check and submission (final push to GitHub) | 20 Dec, 18:00 |
 
 Sections 1, 3.1 and 3.2 are final; the rest of the document builds on their names and IDs.
 
 ## Decisions (18 Dec) – final, no further discussion needed
 
-1. **Calendar polling (closes OPEN-3).** External calendars are polled every 5 minutes and when the user refreshes the calendar. Worst case: 5 min poll wait + 1 min Scheduler tick + a few seconds API/processing, well within the 15 min of NFR-P4. Use "every 5 minutes" everywhere.
-2. **Pending external delete (closes OPEN-1).** `SyncRecord` gets `pendingOperation : SyncOperation` (NONE, PUSH, DELETE) and `retryCount`; its link to `Appointment` is `0..1`. On a local delete the record is set to DELETE and unlinked in the same transaction; the external delete is sent after the commit and retried at every poll until it succeeds; then the record is removed (FR-54, FR-58).
-3. **Goal completion date (closes OPEN-2).** `Goal` gets `completedOn : date [0..1]`, separate from `archivedOn`; `getAchievements` uses `completedOn` (FR-82).
+1. **Calendar polling.** External calendars are polled every 5 minutes and when the user refreshes the calendar. Worst case: 5 min poll wait + 1 min Scheduler tick + a few seconds API/processing, well within the 15 min of NFR-P4. Use "every 5 minutes" everywhere.
+2. **Pending external delete.** `SyncRecord` gets `pendingOperation : SyncOperation` (NONE, PUSH, DELETE) and `retryCount`; its link to `Appointment` is `0..1`. On a local delete the record is set to DELETE and unlinked in the same transaction; the external delete is sent after the commit and retried at every poll until it succeeds; then the record is removed (FR-54, FR-58).
+3. **Goal completion date.** `Goal` gets `completedOn : date [0..1]`, separate from `archivedOn`; `getAchievements` uses `completedOn` (FR-82).
 4. **Export and delete in the first release.** FR-77 and FR-81 are Could in the RAD but NFR-L1 (Must) depends on them, so both are part of the first release. State this once in Section 6.
-5. **Repository clean-up before submission.** The repository is the submission, so internal notes are removed: `SON_YAPILACAKLAR.md` and `review/`. The build tools (`build/`, `SDD_SPTM.build.json`) stay.
+5. **Submission contents.** Internal working notes have been removed from the repository. Keep the SDD sections, diagrams, template, DOCX/PDF outputs and build tools (`build/`, `SDD_SPTM.build.json`).
 6. **Final build and submission:** Abdullah, from the state of `main` on 20 Dec; all section updates must be pushed by **19 Dec, 23:59**.
 
-### Remaining updates per owner (due 19 Dec, 23:59)
+### Integration status
 
 | Owner | Update |
 |---|---|
 | Akif | Decisions 1–2 in 1.2, 3.2 and Figures 3.2-3, 3.2-4 – **done (18 Dec)** |
 | Yusuf | `sdd_data_schema_support`: SyncRecord `appointmentId` nullable, `pendingOperation`, Appointment–SyncRecord `0..1 – 0..1`; `sdd_data_schema`: `Goal.completedOn`; 3.4 item 11 and the Goal description; 3.3: "every 15 minutes" → "every 5 minutes" – **done (18 Dec)** |
 | Yunus | 3.6/3.7: 5-minute polling, refresh-triggered synchronization, latency budget and pending DELETE retry — **done; verified in commit 95e5345**. |
-| Abdullah | Sections 4, 5 and 6 updated for decisions 1–4 — **done (18 Dec)**. Integrated against Yusuf's b4b9756 and Yunus's 95e5345; Section 4 uses the Section 3.6 order: send committed pending operations, then fetch remote changes. Repository clean-up (decision 5), final team sign-off and the scheduled final build/submission remain. |
+| Abdullah | Sections 4, 5 and 6 updated for decisions 1–4 — **done (18 Dec)**. Integrated against Yusuf's b4b9756 and Yunus's 95e5345; Section 4 uses the Section 3.6 order: send committed pending operations, then fetch remote changes. Current DOCX/PDF checks and repository clean-up are complete. Final team sign-off and the scheduled final build/submission remain. |
 
 ## Writing your section
 
@@ -72,8 +72,8 @@ On Windows with Word installed, use `python build/build.py --final --no-uml --wo
 
 Completion records document preparation, not team approval. Review and correct the AI-assisted sections and their traceability mappings before submission (NFR-I3).
 
-Abdullah's technical review, corrections and remaining cross-section findings are recorded in [review/abdullah_review.md](review/abdullah_review.md). Run `python build/validate.py --artifacts` after building to check the RAD requirement sets, original facade signatures, glossary, source links and generated document content.
+Run `python build/validate.py --artifacts` after building to check the RAD requirement sets, original facade signatures, glossary, source links and generated document content. The final decisions above are reflected in the SDD sections and diagrams.
 
-The supplied assignment and identical course template were checked on 17 Dec; see [review/assignment_compliance.md](review/assignment_compliance.md). The assignment requires GitHub repository delivery by **20 Dec 2026, 23:59**. Local document preparation does not establish that repository submission has occurred.
+The supplied assignment and identical course template were checked on 17 Dec. The assignment requires GitHub repository delivery by **20 Dec 2026, 23:59**. Local document preparation does not establish that repository submission has occurred.
 
 Commit `SDD_SPTM.build.json` alongside the DOCX/PDF. The builder records SHA-256 hashes of the sections, diagram sources/images, template and build script, plus both outputs. `--artifacts` verifies these contents rather than file modification times, so a fresh Git checkout does not falsely mark the PDF as stale. Text hashes normalize CRLF/LF line endings.
